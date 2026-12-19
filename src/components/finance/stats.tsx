@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { MonthBar, TxnDialog, TxnRow, sumBy, useMonth, type TxnState } from "@/components/finance/shared";
 import { SummaryCard } from "@/components/finance/overview";
-import { addDays, dayOf, dow, longDay, todayISO, WEEKDAYS } from "@/lib/date";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { addDays, dayOf, daysInMonth, dow, longDay, todayISO, WEEKDAYS } from "@/lib/date";
 import { CATS, short, vnd, type Kind, type Txn } from "@/lib/finance";
 import { useFinance } from "@/lib/finance-store";
 import { cn } from "@/lib/utils";
@@ -73,45 +74,76 @@ function ByCategory() {
 
 function ByCalendar() {
   const { month } = useFinance();
-  const { list, spent } = useMonth();
+  const { list, spent, income } = useMonth();
   const today = todayISO();
   const [pick, setPick] = useState<string | null>(null);
   const [dlg, setDlg] = useState<TxnState>(null);
-  const sel = pick?.startsWith(month.slice(0, 7)) ? pick : today.startsWith(month.slice(0, 7)) ? today : month;
+  const ym = month.slice(0, 7);
   const start = addDays(month, -dow(month));
-  const cells = Array.from({ length: Math.ceil((dow(month) + new Date(Date.UTC(+month.slice(0, 4), +month.slice(5, 7), 0)).getUTCDate()) / 7) * 7 }, (_, i) => addDays(start, i));
-  const spentOn = (d: string) => list.filter((t) => t.date === d && t.kind === "expense").reduce((s, t) => s + t.amount, 0);
-  const dayList = list.filter((t) => t.date === sel);
+  const cells = Array.from({ length: Math.ceil((dow(month) + daysInMonth(month)) / 7) * 7 }, (_, i) => addDays(start, i));
+  const sumOn = (d: string, kind: Kind) => list.filter((t) => t.date === d && t.kind === kind).reduce((s, t) => s + t.amount, 0);
+  const dayList = pick ? list.filter((t) => t.date === pick) : [];
   return (
     <>
-      <p className="mb-3 text-right text-lg font-semibold tabular-nums">{vnd(spent)}</p>
-      <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
+      <div className="mb-3 flex justify-end gap-4 text-lg font-semibold tabular-nums">
+        <span className="text-green-600 dark:text-green-400">+{vnd(income)}</span>
+        <span className="text-orange-500">−{vnd(spent)}</span>
+      </div>
+      <div className="grid grid-cols-7 pb-2 text-xs font-medium text-muted-foreground">
         {WEEKDAYS.map((w) => (
-          <span key={w} className="py-1">{w}</span>
+          <span key={w} className="pl-2">{w}</span>
         ))}
-        {cells.map((d) => {
-          const inMonth = d.startsWith(month.slice(0, 7));
-          const n = inMonth ? spentOn(d) : 0;
-          return inMonth ? (
+      </div>
+      <div className="grid grid-cols-7 overflow-hidden rounded-xl border">
+        {cells.map((d, i) => {
+          const inMonth = d.startsWith(ym);
+          const out = inMonth ? sumOn(d, "expense") : 0;
+          const inc = inMonth ? sumOn(d, "income") : 0;
+          return (
             <button
               key={d}
+              disabled={!inMonth}
               onClick={() => setPick(d)}
-              aria-pressed={d === sel}
-              className={cn("flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-sm text-foreground transition-colors", d === sel ? "bg-primary text-primary-foreground" : "bg-muted/60 hover:bg-muted", d === today && d !== sel && "ring-1 ring-foreground/30")}
+              aria-label={inMonth ? `Ngày ${dayOf(d)}: xem thống kê` : undefined}
+              className={cn("flex h-20 flex-col items-start gap-0.5 overflow-hidden border-b p-1.5 text-left transition-colors enabled:cursor-pointer enabled:hover:bg-muted/60 md:h-28", i % 7 !== 6 && "border-r", i >= cells.length - 7 && "border-b-0")}
             >
-              <span className="font-medium">{dayOf(d)}</span>
-              {n > 0 && <span className={cn("text-[10px] tabular-nums", d === sel ? "text-primary-foreground/80" : "text-muted-foreground")}>{short(n)}</span>}
+              <span className={cn("mb-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[13px] font-semibold", !inMonth && "text-muted-foreground/60", d === today && "bg-primary text-primary-foreground")}>{dayOf(d)}</span>
+              {inc > 0 && <span className="max-w-full truncate text-[11px] leading-tight font-medium text-green-600 tabular-nums md:text-xs dark:text-green-400">+{short(inc)}</span>}
+              {out > 0 && <span className="max-w-full truncate text-[11px] leading-tight font-medium text-orange-500 tabular-nums md:text-xs">−{short(out)}</span>}
             </button>
-          ) : (
-            <span key={d} />
           );
         })}
       </div>
-      <h2 className="mt-6 mb-1 px-3 font-medium first-letter:uppercase">{longDay(sel)}</h2>
-      {dayList.map((t) => (
-        <TxnRow key={t.id} t={t} onOpen={(x) => setDlg({ kind: x.kind, t: x })} />
-      ))}
-      {dayList.length === 0 && <p className="px-3 py-6 text-sm text-muted-foreground">Không có giao dịch.</p>}
+
+      <Dialog open={!!pick} onOpenChange={(o) => !o && setPick(null)}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
+          {pick && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="first-letter:uppercase">{longDay(pick)}</DialogTitle>
+              </DialogHeader>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl bg-muted/60 p-3">
+                  <p className="text-xs text-muted-foreground">Thu</p>
+                  <p className="font-semibold text-green-600 tabular-nums dark:text-green-400">{vnd(sumOn(pick, "income"))}</p>
+                </div>
+                <div className="rounded-xl bg-muted/60 p-3">
+                  <p className="text-xs text-muted-foreground">Chi</p>
+                  <p className="font-semibold text-orange-500 tabular-nums">{vnd(sumOn(pick, "expense"))}</p>
+                </div>
+              </div>
+              <Breakdown title="Chi theo danh mục" kind="expense" list={dayList} />
+              <Breakdown title="Thu theo danh mục" kind="income" list={dayList} />
+              <div className="flex flex-col">
+                {dayList.map((t) => (
+                  <TxnRow key={t.id} t={t} onOpen={(x) => (setPick(null), setDlg({ kind: x.kind, t: x }))} />
+                ))}
+                {dayList.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">Không có giao dịch.</p>}
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
       <TxnDialog state={dlg} onClose={() => setDlg(null)} />
     </>
   );
