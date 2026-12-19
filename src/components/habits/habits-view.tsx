@@ -5,7 +5,7 @@ import { Check, ChevronLeft, ChevronRight, GripVertical, History, Pencil, Plus }
 import { HabitDialog, HistoryDialog } from "@/components/habits/dialogs";
 import { Button } from "@/components/ui/button";
 import { beginDrag } from "@/lib/drag";
-import { addDays, dayOf, dow, longDay, todayISO, weekStart, WEEKDAYS, yearOf } from "@/lib/date";
+import { addDays, addMonths, dayOf, daysInMonth, dow, monthOf, todayISO, weekStart, WEEKDAYS, yearOf } from "@/lib/date";
 import { colorOf, HABIT_ICONS, scheduled, streak, type Habit } from "@/lib/habits";
 import { useHabits } from "@/lib/habits-store";
 import { cn } from "@/lib/utils";
@@ -95,6 +95,54 @@ export function HabitsView() {
     if (drag.from > drag.to && j >= drag.to && j < drag.from) return unit;
     return 0;
   };
+  const monthWeeks = () => {
+    const first = `${sel.slice(0, 7)}-01`;
+    const last = addDays(first, daysInMonth(first) - 1);
+    const weeks: string[] = [];
+    for (let w = weekStart(first); w <= last; w = addDays(w, 7)) weeks.push(w);
+    const dm = (d: string) => `${dayOf(d)}/${monthOf(d)}`;
+    return weeks.map((w, i) => {
+      const days = Array.from({ length: 7 }, (_, k) => addDays(w, k));
+      const rows = habits.filter((h) => days.some((d) => scheduled(h, d)));
+      if (!rows.length) return null;
+      return (
+        <section key={w}>
+          <h2 className={cn("mb-1.5 px-1 text-sm font-medium", days.includes(today) ? "text-foreground" : "text-muted-foreground")}>
+            Tuần {i + 1} · {dm(w)} – {dm(days[6])}
+          </h2>
+          <div className="flex flex-col gap-1.5">
+            {rows.map((h) => {
+              const todo = days.filter((d) => scheduled(h, d));
+              const n = todo.filter((d) => has(h, d)).length;
+              const full = n === todo.length;
+              const I = HABIT_ICONS[h.icon];
+              const c = colorOf(h);
+              return (
+                <div key={h.id} className="flex items-center gap-3 rounded-xl border px-3 py-2.5" style={full ? { background: c, borderColor: c, color: "#fff" } : { background: tint(h, "1f"), borderColor: tint(h, "55") }}>
+                  <I className="size-[18px] shrink-0" style={{ color: full ? "#fff" : c }} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{h.name}</span>
+                  <span className="hidden gap-1 sm:flex" aria-hidden>
+                    {days.map((d) => (
+                      <i key={d} title={d} className={cn("size-3.5 rounded-[4px]", !scheduled(h, d) && "opacity-20")} style={{ background: has(h, d) ? (full ? "#fff" : c) : full ? "#ffffff55" : tint(h, "33") }} />
+                    ))}
+                  </span>
+                  {full ? (
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white" style={{ color: c }} role="img" aria-label="Đủ cả tuần">
+                      <Check className="size-4" />
+                    </span>
+                  ) : (
+                    <span className="w-10 shrink-0 text-right text-sm text-muted-foreground tabular-nums">
+                      {n}/{todo.length}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      );
+    });
+  };
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart(sel), i));
 
   return (
@@ -123,16 +171,29 @@ export function HabitsView() {
           <Button variant="outline" className="h-9 px-3" onClick={() => setSel(today)}>
             Hôm nay
           </Button>
-          <Button variant="outline" size="icon" className="size-9" aria-label="Trước" onClick={() => setSel(addDays(sel, mode === "nam" ? -365 : -7))}>
+          <Button variant="outline" size="icon" className="size-9" aria-label="Trước" onClick={() => setSel(mode === "nam" ? addMonths(sel, -12) : mode === "lich" ? addMonths(sel, -1) : addDays(sel, -7))}>
             <ChevronLeft />
           </Button>
-          <Button variant="outline" size="icon" className="size-9" aria-label="Sau" onClick={() => setSel(addDays(sel, mode === "nam" ? 365 : 7))}>
+          <Button variant="outline" size="icon" className="size-9" aria-label="Sau" onClick={() => setSel(mode === "nam" ? addMonths(sel, 12) : mode === "lich" ? addMonths(sel, 1) : addDays(sel, 7))}>
             <ChevronRight />
           </Button>
         </div>
       </div>
 
-      {mode !== "nam" && (
+      {mode === "lich" && (
+        <div className="mt-5 grid grid-cols-6 gap-1.5 sm:grid-cols-12" role="group" aria-label={`Tháng trong năm ${yearOf(sel)}`}>
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => {
+            const cur = m === monthOf(sel);
+            return (
+              <button key={m} aria-pressed={cur} onClick={() => setSel(`${yearOf(sel)}-${String(m).padStart(2, "0")}-01`)} className={cn("h-10 rounded-xl text-sm font-medium transition-colors", cur ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted", !cur && m === monthOf(today) && yearOf(sel) === yearOf(today) && "ring-1 ring-foreground/40")}>
+                T{m}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {mode === "tuan" && (
         <div className="mt-5 grid grid-cols-7 gap-1">
           {week.map((d) => {
             const todo = habits.filter((h) => scheduled(h, d));
@@ -210,42 +271,7 @@ export function HabitsView() {
             );
           })}
 
-        {mode === "lich" &&
-          Array.from({ length: 14 }, (_, i) => addDays(sel, i)).map((d) => {
-            const todo = habits.filter((h) => scheduled(h, d));
-            if (!todo.length) return null;
-            return (
-              <section key={d}>
-                <h2 className={cn("mb-1.5 px-1 text-sm font-medium first-letter:uppercase", d === today ? "text-foreground" : "text-muted-foreground")}>{longDay(d)}</h2>
-                <div className="flex flex-col gap-1.5">
-                  {todo.map((h) => {
-                    const on = has(h, d);
-                    return (
-                      <div key={h.id} className="flex items-center gap-3 rounded-xl border px-3 py-2.5" style={{ background: tint(h, "1f"), borderColor: tint(h, "55") }}>
-                        <span style={{ color: colorOf(h) }}>{(() => { const I = HABIT_ICONS[h.icon]; return <I className="size-[18px]" />; })()}</span>
-                        <span className={cn("min-w-0 flex-1 truncate font-medium", on && "text-muted-foreground line-through")}>{h.name}</span>
-                        <span className="hidden gap-1 sm:flex" aria-hidden>
-                          {Array.from({ length: 7 }, (_, k) => addDays(d, k - 6)).map((p) => (
-                            <i key={p} className="size-3.5 rounded-[4px]" style={{ background: has(h, p) ? colorOf(h) : tint(h, "33") }} />
-                          ))}
-                        </span>
-                        <button
-                          onClick={() => toggle(h.id, d)}
-                          disabled={d !== today}
-                          aria-pressed={on}
-                          aria-label={`${on ? "Bỏ check" : "Check"} ${h.name}`}
-                          className="grid size-8 place-items-center rounded-full border-2 transition-colors disabled:opacity-30"
-                          style={{ borderColor: colorOf(h), background: on ? colorOf(h) : "transparent", color: "#fff" }}
-                        >
-                          {on && <Check className="size-4" />}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
+        {mode === "lich" && monthWeeks()}
 
         {mode === "nam" && habits.map((h) => <YearMap key={h.id} h={h} year={yearOf(sel)} set={done.get(h.id) ?? new Set()} onEdit={() => setEdit(h)} />)}
       </div>
