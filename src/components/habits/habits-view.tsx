@@ -37,37 +37,64 @@ export function HabitsView() {
     return m;
   }, [checks]);
   const has = (h: Habit, d: string) => done.get(h.id)?.has(d) ?? false;
-  // Reorder: drag a card by its grip; the list re-sorts live and is saved on drop.
-  const [order, setOrder] = useState<string[] | null>(null);
-  const [dragId, setDragId] = useState<string | null>(null);
-  const orderRef = useRef<string[]>([]);
-  const shown = order ? order.flatMap((id) => habits.find((h) => h.id === id) ?? []) : habits;
-  const startDrag = (e: React.PointerEvent, id: string) =>
+  // Reorder: the grabbed card follows the pointer, the others slide aside to leave a gap.
+  // The list itself only re-sorts once, on drop, after the card has settled into its slot.
+  type Drag = { id: string; from: number; to: number; dy: number; slots: { top: number; h: number }[] };
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [settling, setSettling] = useState(false);
+  const dragRef = useRef<Drag | null>(null);
+  const put = (d: Drag | null) => ((dragRef.current = d), setDrag(d));
+  const startDrag = (e: React.PointerEvent, id: string) => {
+    const y0 = e.clientY;
+    const from = habits.findIndex((h) => h.id === id);
     beginDrag(e, {
       immediate: true,
       onStart: () => {
-        orderRef.current = habits.map((h) => h.id);
-        setOrder(orderRef.current);
-        setDragId(id);
+        const slots = [...document.querySelectorAll<HTMLElement>("[data-habit]")].map((c) => {
+          const r = c.getBoundingClientRect();
+          return { top: r.top, h: r.height };
+        });
+        put({ id, from, to: from, dy: 0, slots });
       },
       onMove: (_, y) => {
-        const cards = [...document.querySelectorAll<HTMLElement>("[data-habit]")];
-        const at = cards.findIndex((c) => y < c.getBoundingClientRect().bottom);
-        const to = at === -1 ? cards.length - 1 : at;
-        const cur = orderRef.current;
-        if (cur.indexOf(id) === to) return;
-        orderRef.current = cur.filter((x) => x !== id);
-        orderRef.current.splice(to, 0, id);
-        setOrder(orderRef.current);
+        const { slots } = dragRef.current!;
+        const dy = y - y0;
+        const mid = slots[from].top + slots[from].h / 2 + dy;
+        let to = from;
+        let best = Infinity;
+        slots.forEach((sl, j) => {
+          const d = Math.abs(sl.top + sl.h / 2 - mid);
+          if (d < best) {
+            best = d;
+            to = j;
+          }
+        });
+        put({ id, from, to, dy, slots });
       },
       onEnd: () => {
-        const ids = orderRef.current;
-        setOrder(null);
-        setDragId(null);
-        if (ids.some((x, i) => x !== habits[i]?.id)) reorder(ids);
+        const d = dragRef.current;
+        if (!d) return;
+        setSettling(true);
+        put({ ...d, dy: d.slots[d.to].top - d.slots[d.from].top }); // glide into the slot
+        setTimeout(() => {
+          const ids = habits.map((h) => h.id);
+          ids.splice(d.to, 0, ...ids.splice(d.from, 1));
+          put(null);
+          setSettling(false);
+          if (d.to !== d.from) reorder(ids);
+        }, 220);
       },
-      onCancel: () => (setOrder(null), setDragId(null)),
+      onCancel: () => put(null),
     });
+  };
+  const shift = (j: number) => {
+    if (!drag || j === drag.from) return 0;
+    const s = drag.slots;
+    const unit = s[drag.from].h + (s.length > 1 ? s[1].top - s[0].top - s[0].h : 12);
+    if (drag.from < drag.to && j > drag.from && j <= drag.to) return -unit;
+    if (drag.from > drag.to && j >= drag.to && j < drag.from) return unit;
+    return 0;
+  };
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart(sel), i));
 
   return (
@@ -127,11 +154,11 @@ export function HabitsView() {
       <div className="mt-5 flex flex-col gap-3">
         {habits.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">Chưa có thói quen nào. Bấm &quot;Thêm&quot; để tạo thói quen đầu tiên.</p>}
         {mode === "tuan" &&
-          shown.map((h) => {
+          habits.map((h, j) => {
             const set = done.get(h.id) ?? new Set<string>();
             const can = sel === today && scheduled(h, sel); // only today can be ticked
             return (
-              <section key={h.id} data-habit={h.id} className={cn("rounded-2xl border p-3.5", dragId === h.id && "shadow-lg ring-2 ring-foreground/30")} style={{ background: tint(h, "14"), borderColor: tint(h, "40") }}>
+              <section key={h.id} data-habit={h.id} className={cn("rounded-2xl border p-3.5", drag && drag.id !== h.id && "transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)]", drag?.id === h.id && "relative z-20 shadow-xl ring-2 ring-foreground/25", drag?.id === h.id && settling && "transition-transform duration-200 ease-out")} style={{ background: tint(h, "14"), borderColor: tint(h, "40"), transform: drag ? (drag.id === h.id ? `translateY(${drag.dy}px) scale(${settling ? 1 : 1.02})` : `translateY(${shift(j)}px)`) : undefined }}>
                 <div className="flex items-center gap-3">
                   {habits.length > 1 && (
                     <button onPointerDown={(e) => startDrag(e, h.id)} aria-label={`Kéo để đổi vị trí ${h.name}`} className="-ml-1.5 grid h-10 w-6 shrink-0 cursor-grab touch-none place-items-center rounded text-muted-foreground hover:text-foreground active:cursor-grabbing">
