@@ -1,0 +1,120 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { BookHeart, BookOpen, ChevronRight, ListTodo, NotebookPen, Repeat, Search, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import { AccountMenu, type User } from "@/components/account-menu";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
+import { useStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
+
+type Item = { href: string; label: string; color: string; match?: string };
+type Sec = { key: string; label: string; icon: LucideIcon; soon: string; items: Item[] };
+
+// Apple system colors for the dots
+const SECTIONS: Sec[] = [
+  {
+    key: "task",
+    label: "Task",
+    icon: ListTodo,
+    soon: "#007aff",
+    items: [
+      { href: "/hom-nay", label: "Hôm nay", color: "#007aff" },
+      { href: "/lich/ngay", label: "Lịch ngày", color: "#ff3b30", match: "/lich/ngay" },
+      { href: "/lich/tuan", label: "Lịch tuần", color: "#ff9500", match: "/lich/tuan" },
+      { href: "/lich/thang", label: "Lịch tháng", color: "#34c759", match: "/lich/thang" },
+    ],
+  },
+  { key: "habits", label: "Habits", icon: Repeat, soon: "#af52de", items: [] },
+  { key: "books", label: "Books", icon: BookOpen, soon: "#ff2d55", items: [] },
+  { key: "notes", label: "Notes", icon: NotebookPen, soon: "#ffcc00", items: [] },
+  { key: "diary", label: "Diary", icon: BookHeart, soon: "#5ac8fa", items: [] },
+  { key: "finance", label: "Finance", icon: Wallet, soon: "#30b0c7", items: [] },
+];
+
+const row = "flex h-9 w-full items-center rounded-lg text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50";
+
+export function Sidebar({ user }: { user: User }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { q, setQ } = useStore();
+  const [openMap, setOpenMap] = useState<Record<string, boolean>>({}); // explicit choices; sections without items start collapsed
+
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
+      setOpenMap(JSON.parse(localStorage.getItem("tododo.sidebar.v2") ?? "{}"));
+    } catch {}
+  }, []);
+  const toggle = (key: string, open: boolean) => {
+    const next = { ...openMap, [key]: open };
+    setOpenMap(next);
+    localStorage.setItem("tododo.sidebar.v2", JSON.stringify(next));
+  };
+
+  return (
+    <aside className="hidden flex-col gap-5 overflow-y-auto border-r bg-sidebar p-3 md:flex">
+      <div className="px-3 pt-2 text-[17px] font-semibold tracking-tight">Tododo</div>
+
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            if (pathname !== "/tim-kiem") router.push("/tim-kiem");
+          }}
+          placeholder="Tìm kiếm"
+          aria-label="Tìm kiếm"
+          autoComplete="off"
+          className="h-9 pl-9"
+        />
+      </div>
+
+      <nav className="flex flex-col gap-1">
+        {SECTIONS.map((s) => {
+          const open = openMap[s.key] ?? s.items.length > 0;
+          return (
+            <Collapsible key={s.key} open={open} onOpenChange={(o) => toggle(s.key, o)}>
+              <CollapsibleTrigger className={cn(row, "cursor-pointer gap-2.5 px-3 font-medium hover:bg-muted")}>
+                <s.icon className="size-[18px] text-muted-foreground" />
+                {s.label}
+                <ChevronRight className={cn("ml-auto size-4 text-muted-foreground transition-transform duration-200 ease-out", open && "rotate-90")} />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0">
+                <div className="flex flex-col gap-0.5 pt-0.5 pb-1.5">
+                  {s.items.map((i) => {
+                    const active = i.match ? pathname.startsWith(i.match) : pathname === i.href;
+                    return (
+                      <Link
+                        key={i.href}
+                        href={i.href}
+                        className={cn(row, "gap-3.5 pr-3 pl-4 text-muted-foreground hover:bg-muted hover:text-foreground", active && "bg-muted font-medium text-foreground")}
+                      >
+                        <i className="size-2.5 shrink-0 rounded-full" style={{ background: i.color }} />
+                        {i.label}
+                      </Link>
+                    );
+                  })}
+                  {s.items.length === 0 && (
+                    <div className={cn(row, "gap-3.5 pr-3 pl-4 text-muted-foreground opacity-60")} aria-disabled>
+                      <i className="size-2.5 shrink-0 rounded-full" style={{ background: s.soon }} />
+                      Sắp có
+                    </div>
+                  )}
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+          );
+        })}
+      </nav>
+
+      <AccountMenu user={user} side="top" className={cn(row, "mt-auto cursor-pointer gap-2.5 px-3 text-muted-foreground hover:bg-muted hover:text-foreground")}>
+        <UserRound className="size-[18px]" />
+        <span className="truncate">{user.name}</span>
+      </AccountMenu>
+    </aside>
+  );
+}
