@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { LogOut, Moon, Sun } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { authClient } from "@/lib/auth-client";
 
 export type User = { name: string; email: string };
@@ -15,10 +15,12 @@ export function AccountMenu({ user, className, side, children }: { user: User; c
     <DropdownMenu>
       <DropdownMenuTrigger className={className}>{children}</DropdownMenuTrigger>
       <DropdownMenuContent side={side} align="start" className="w-60">
-        <DropdownMenuLabel className="flex flex-col py-2">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex flex-col py-2">
           <span className="truncate text-sm font-medium text-foreground">{user.name}</span>
           <span className="truncate text-xs font-normal text-muted-foreground">{user.email}</span>
         </DropdownMenuLabel>
+        </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem className="h-9 gap-2.5" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
           <Moon className="dark:hidden" />
