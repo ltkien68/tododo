@@ -12,7 +12,7 @@ export function MobileTabs({ user }: { user: User }) {
   const pathname = usePathname();
   const items = [
     { href: "/hom-nay", label: "Hôm nay", icon: ListTodo, active: pathname === "/hom-nay" },
-    { href: "/lich/ngay", label: "Lịch", icon: CalendarDays, active: pathname.startsWith("/lich") },
+    { href: "/lich", label: "Lịch", icon: CalendarDays, active: pathname.startsWith("/lich") },
     { href: "/tim-kiem", label: "Tìm kiếm", icon: Search, active: pathname === "/tim-kiem" },
   ];
   return (

@@ -1,13 +1,17 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import * as api from "@/app/actions";
 import { addDays, addMonths, parse, iso, todayISO } from "@/lib/date";
 import { normalizeUrl } from "@/lib/url";
 import type { Task, TaskPatch } from "@/lib/types";
 
+export type CalView = "ngay" | "tuan" | "thang";
+
 type Store = {
+  view: CalView; // calendar mode, remembered between visits
+  setView: (v: CalView) => void;
   tasks: Task[];
   openId: string | null; // last opened task, kept after closing so the sheet can finish its exit animation
   sheetOpen: boolean;
@@ -42,6 +46,16 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
   const setOpenId = useCallback((id: string | null) => setSheet((s) => ({ id: id ?? s.id, open: id !== null })), []);
   const [cur, setCur] = useState(todayISO);
   const [q, setQ] = useState("");
+  const [view, setViewState] = useState<CalView>("tuan");
+  useEffect(() => {
+    const saved = localStorage.getItem("tododo.calview") as CalView | null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage and screen size are only known after mount
+    setViewState(saved ?? (matchMedia("(max-width: 767px)").matches ? "ngay" : "tuan"));
+  }, []);
+  const setView = useCallback((v: CalView) => {
+    setViewState(v);
+    localStorage.setItem("tododo.calview", v);
+  }, []);
 
   // Server calls run one after another so "create" always lands before "add subtask" on the same task.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -182,8 +196,8 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
   );
 
   const value = useMemo(
-    () => ({ tasks, openId: sheet.id, sheetOpen: sheet.open, setOpenId, cur, setCur, q, setQ, create, patch, toggle, remove, addSub, toggleSub, removeSub, addLink, removeLink }),
-    [tasks, sheet, setOpenId, cur, q, create, patch, toggle, remove, addSub, toggleSub, removeSub, addLink, removeLink],
+    () => ({ view, setView, tasks, openId: sheet.id, sheetOpen: sheet.open, setOpenId, cur, setCur, q, setQ, create, patch, toggle, remove, addSub, toggleSub, removeSub, addLink, removeLink }),
+    [view, setView, tasks, sheet, setOpenId, cur, q, create, patch, toggle, remove, addSub, toggleSub, removeSub, addLink, removeLink],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

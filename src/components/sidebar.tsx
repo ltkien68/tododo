@@ -22,9 +22,7 @@ const SECTIONS: Sec[] = [
     soon: "#007aff",
     items: [
       { href: "/hom-nay", label: "Hôm nay", color: "#007aff" },
-      { href: "/lich/ngay", label: "Lịch ngày", color: "#ff3b30", match: "/lich/ngay" },
-      { href: "/lich/tuan", label: "Lịch tuần", color: "#ff9500", match: "/lich/tuan" },
-      { href: "/lich/thang", label: "Lịch tháng", color: "#34c759", match: "/lich/thang" },
+      { href: "/lich", label: "Lịch", color: "#ff3b30", match: "/lich" },
     ],
   },
   { key: "habits", label: "Habits", icon: Repeat, soon: "#af52de", items: [] },
