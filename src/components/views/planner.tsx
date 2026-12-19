@@ -1,0 +1,122 @@
+"use client";
+
+import { useState } from "react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { GroupDot } from "@/components/task-row";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { addDays, dayOf, monthOf, todayISO, weekStart, WEEKDAYS } from "@/lib/date";
+import { beginDrag } from "@/lib/drag";
+import { useStore } from "@/lib/store";
+import type { Task } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+type Ghost = { t: Task; x: number; y: number };
+
+export function PlannerView() {
+  const { tasks, create, patch, toggle, setOpenId } = useStore();
+  const [title, setTitle] = useState("");
+  const [week, setWeek] = useState(() => weekStart(todayISO()));
+  const [ghost, setGhost] = useState<Ghost | null>(null);
+  const [over, setOver] = useState<string | null>(null); // date being hovered, or "none" for the unplanned list
+  const today = todayISO();
+  const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
+  const unplanned = tasks.filter((t) => !t.date && !t.done);
+
+  const target = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop]")?.dataset.drop ?? null;
+  const drag = (e: React.PointerEvent, t: Task) =>
+    beginDrag(e, {
+      onStart: () => setGhost({ t, x: e.clientX, y: e.clientY }),
+      onMove: (x, y) => (setGhost({ t, x, y }), setOver(target(x, y))),
+      onEnd: (x, y) => {
+        const to = target(x, y);
+        setGhost(null);
+        setOver(null);
+        if (!to) return;
+        if (to === "none") {
+          if (t.date) patch(t.id, { date: null, start: null, end: null });
+        }
+        else if (to !== t.date) patch(t.id, { date: to });
+      },
+      onCancel: () => (setGhost(null), setOver(null)),
+      onTap: () => setOpenId(t.id),
+    });
+
+  const chip = (t: Task) => (
+    <div key={t.id} onPointerDown={(e) => drag(e, t)} className={cn("flex cursor-grab touch-pan-y items-center gap-2 rounded-lg border bg-card px-2.5 py-2 text-sm select-none active:cursor-grabbing", ghost?.t.id === t.id && "opacity-40")}>
+      {t.date === today ? (
+        <span onPointerDown={(e) => e.stopPropagation()}>
+          <Checkbox checked={t.done} onCheckedChange={() => toggle(t.id)} aria-label="Đánh dấu xong" className="size-4 rounded" />
+        </span>
+      ) : (
+        <GroupDot group={t.group} />
+      )}
+      <span className={cn("min-w-0 flex-1 truncate", t.done && "text-muted-foreground line-through")}>{t.title}</span>
+      {t.start && <span className="text-xs text-muted-foreground tabular-nums">{t.start}</span>}
+    </div>
+  );
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-6 duration-200 animate-in fade-in md:px-8 md:py-10">
+      <h1 className="text-3xl font-semibold tracking-tight">Lên lịch</h1>
+      <p className="mt-1 text-muted-foreground">Kéo task chưa có ngày vào ngày muốn làm.</p>
+
+      <div className="mt-6 grid gap-6 md:grid-cols-[18rem_1fr]">
+        <section>
+          <form
+            className="relative"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const v = title.trim();
+              if (!v) return;
+              create({ title: v });
+              setTitle("");
+            }}
+          >
+            <Plus className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Thêm task mới" enterKeyHint="done" autoComplete="off" className="h-11 rounded-xl pl-9" />
+          </form>
+          <div data-drop="none" className={cn("mt-3 flex min-h-32 flex-col gap-1.5 rounded-xl border border-dashed p-2 transition-colors", over === "none" && "border-foreground/50 bg-muted/60")}>
+            {unplanned.map(chip)}
+            {unplanned.length === 0 && <p className="px-1 py-6 text-center text-sm text-muted-foreground">Không có task nào chưa lên lịch.</p>}
+          </div>
+        </section>
+
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <span className="text-sm font-medium">{`${dayOf(week)}/${monthOf(week)} – ${dayOf(days[6])}/${monthOf(days[6])}`}</span>
+            <div className="flex gap-1">
+              <Button variant="outline" size="sm" onClick={() => setWeek(weekStart(today))}>
+                Tuần này
+              </Button>
+              <Button variant="outline" size="icon" className="size-8" aria-label="Tuần trước" onClick={() => setWeek(addDays(week, -7))}>
+                <ChevronLeft />
+              </Button>
+              <Button variant="outline" size="icon" className="size-8" aria-label="Tuần sau" onClick={() => setWeek(addDays(week, 7))}>
+                <ChevronRight />
+              </Button>
+            </div>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+            {days.map((d, i) => (
+              <div key={d} data-drop={d} className={cn("flex min-h-24 flex-col gap-1.5 rounded-xl border p-2 transition-colors", d === today && "border-primary/50", over === d && "border-foreground/50 bg-muted/60")}>
+                <div className="flex items-center gap-2 px-1 text-sm">
+                  <span className={cn("font-medium", d === today && "text-primary")}>{WEEKDAYS[i]}</span>
+                  <span className="text-muted-foreground">{dayOf(d)}/{monthOf(d)}</span>
+                </div>
+                {tasks.filter((t) => t.date === d).sort((a, b) => Number(a.done) - Number(b.done) || (a.start ?? "99").localeCompare(b.start ?? "99")).map(chip)}
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {ghost && (
+        <div className="pointer-events-none fixed z-50 max-w-60 -translate-x-1/2 -translate-y-1/2 truncate rounded-lg border bg-card px-3 py-2 text-sm shadow-xl" style={{ left: ghost.x, top: ghost.y }}>
+          {ghost.t.title}
+        </div>
+      )}
+    </div>
+  );
+}

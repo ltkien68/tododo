@@ -23,6 +23,7 @@ const SECTIONS: Sec[] = [
     soon: "#007aff",
     items: [
       { href: "/hom-nay", label: "Hôm nay", color: "#007aff" },
+      { href: "/len-lich", label: "Lên lịch", color: "#ff9500" },
       { href: "/lich", label: "Lịch", color: "#ff3b30", match: "/lich" },
       { href: "/ma-tran", label: "Ma trận", color: "#34c759" },
     ],
