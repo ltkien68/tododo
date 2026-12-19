@@ -31,7 +31,7 @@ const textClass: Partial<Record<BlockType, string>> = {
   h3: "text-xl md:text-xl font-semibold",
   code: "rounded-lg bg-muted px-3 py-2 font-mono text-[13px] md:text-[13px] leading-relaxed",
 };
-const placeholder: Partial<Record<BlockType, string>> = { p: "Gõ \"/\" để chọn kiểu khối", h1: "Tiêu đề 1", h2: "Tiêu đề 2", h3: "Tiêu đề 3", bullet: "Mục danh sách", todo: "Việc cần làm", toggle: "Toggle", code: "Mã code" };
+const placeholder: Partial<Record<BlockType, string>> = { h1: "Tiêu đề 1", h2: "Tiêu đề 2", h3: "Tiêu đề 3", bullet: "Mục danh sách", todo: "Việc cần làm", toggle: "Toggle", code: "Mã code" };
 
 // Block to focus once it has mounted (newly created blocks are not in the DOM yet).
 let pendingFocus: string | null = null;
