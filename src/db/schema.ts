@@ -1,4 +1,4 @@
-import { bigint, boolean, date, index, jsonb, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, doublePrecision, index, jsonb, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 /* Better Auth tables (names and columns are fixed by the library) */
 export const user = pgTable("user", {
@@ -118,4 +118,41 @@ export const txn = pgTable(
 export const financeSetting = pgTable("finance_setting", {
   userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
   monthLimit: bigint("month_limit", { mode: "number" }), // null = no limit
+});
+
+export const debt = pgTable("debt", {
+  id: uuid("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  principal: bigint("principal", { mode: "number" }).notNull(),
+  rate: doublePrecision("rate").notNull().default(0), // % per year, simple interest
+  startDate: date("start_date", { mode: "string" }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const debtPayment = pgTable("debt_payment", {
+  id: uuid("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  debtId: uuid("debt_id").notNull().references(() => debt.id, { onDelete: "cascade" }),
+  amount: bigint("amount", { mode: "number" }).notNull(),
+  date: date("date", { mode: "string" }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const saving = pgTable("saving", {
+  id: uuid("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  target: bigint("target", { mode: "number" }), // null = no goal
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const savingEntry = pgTable("saving_entry", {
+  id: uuid("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  savingId: uuid("saving_id").notNull().references(() => saving.id, { onDelete: "cascade" }),
+  amount: bigint("amount", { mode: "number" }).notNull(), // + deposit, - withdrawal
+  date: date("date", { mode: "string" }).notNull(),
+  note: text("note").notNull().default(""),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });

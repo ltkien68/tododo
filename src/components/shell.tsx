@@ -1,5 +1,6 @@
 "use client";
 
+import { Calculator } from "@/components/calculator";
 import { MobileTabs } from "@/components/mobile-tabs";
 import { Sidebar } from "@/components/sidebar";
 import { TaskSheet } from "@/components/task-sheet";
@@ -8,10 +9,10 @@ import { TasksProvider } from "@/lib/store";
 import type { Task } from "@/lib/types";
 import type { Page } from "@/lib/blocks";
 import { FinanceProvider } from "@/lib/finance-store";
-import type { Txn } from "@/lib/finance";
+import type { Money } from "@/lib/finance";
 import { PagesProvider } from "@/lib/pages-store";
 
-export function Shell({ initial, pages, finance, user, children }: { initial: Task[]; pages: Page[]; finance: { txns: Txn[]; limit: number | null }; user: User; children: React.ReactNode }) {
+export function Shell({ initial, pages, finance, user, children }: { initial: Task[]; pages: Page[]; finance: Money; user: User; children: React.ReactNode }) {
   return (
     <TasksProvider initial={initial}>
       <PagesProvider initial={pages}>
@@ -22,6 +23,7 @@ export function Shell({ initial, pages, finance, user, children }: { initial: Ta
       </div>
       <MobileTabs user={user} />
       <TaskSheet />
+      <Calculator />
       </FinanceProvider>
       </PagesProvider>
     </TasksProvider>

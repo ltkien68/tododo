@@ -2,11 +2,11 @@
 
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { attachment, financeSetting, page, subtask, task, txn } from "@/db/schema";
+import { attachment, debt, debtPayment, financeSetting, page, saving, savingEntry, subtask, task, txn } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { normalizeUrl } from "@/lib/url";
 import { GROUPS, QUADS, REPEATS, type TaskPatch } from "@/lib/types";
-import { CATS, MAX_AMOUNT, type Txn } from "@/lib/finance";
+import { CATS, MAX_AMOUNT, type Debt, type Entry, type Payment, type Saving, type Txn } from "@/lib/finance";
 import { BLOCK_TYPES, type Block } from "@/lib/blocks";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -185,4 +185,56 @@ export async function setMonthLimit(limit: number | null) {
   const userId = await me();
   if (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > MAX_AMOUNT)) throw new Error("Invalid limit");
   await db.insert(financeSetting).values({ userId, monthLimit: limit }).onConflictDoUpdate({ target: financeSetting.userId, set: { monthLimit: limit } });
+}
+
+/* Debts and savings */
+const money = (n: unknown, signed = false) => {
+  if (typeof n !== "number" || !Number.isInteger(n) || Math.abs(n) > MAX_AMOUNT || n === 0 || (!signed && n < 0)) throw new Error("Invalid amount");
+  return n;
+};
+const reqDate = (v: unknown) => {
+  const d = nullable(v, DATE);
+  if (!d) throw new Error("Invalid date");
+  return d;
+};
+
+export async function saveDebt(d: Debt) {
+  const userId = await me();
+  if (typeof d.rate !== "number" || !(d.rate >= 0 && d.rate <= 1000)) throw new Error("Invalid rate");
+  const v = { name: text(d.name, 100).trim() || "Khoản nợ", principal: money(d.principal), rate: d.rate, startDate: reqDate(d.start) };
+  await db.insert(debt).values({ ...v, id: id(d.id), userId }).onConflictDoUpdate({ target: debt.id, set: v, setWhere: eq(debt.userId, userId) });
+}
+export async function deleteDebt(debtId: string) {
+  const userId = await me();
+  await db.delete(debt).where(and(eq(debt.id, id(debtId)), eq(debt.userId, userId)));
+}
+export async function addPayment(p: Payment) {
+  const userId = await me();
+  const [d] = await db.select({ id: debt.id }).from(debt).where(and(eq(debt.id, id(p.debtId)), eq(debt.userId, userId)));
+  if (!d) throw new Error("Not found");
+  await db.insert(debtPayment).values({ id: id(p.id), userId, debtId: d.id, amount: money(p.amount), date: reqDate(p.date) });
+}
+export async function deletePayment(payId: string) {
+  const userId = await me();
+  await db.delete(debtPayment).where(and(eq(debtPayment.id, id(payId)), eq(debtPayment.userId, userId)));
+}
+
+export async function saveSaving(x: Saving) {
+  const userId = await me();
+  const v = { name: text(x.name, 100).trim() || "Tiết kiệm", target: x.target === null ? null : money(x.target) };
+  await db.insert(saving).values({ ...v, id: id(x.id), userId }).onConflictDoUpdate({ target: saving.id, set: v, setWhere: eq(saving.userId, userId) });
+}
+export async function deleteSaving(savingId: string) {
+  const userId = await me();
+  await db.delete(saving).where(and(eq(saving.id, id(savingId)), eq(saving.userId, userId)));
+}
+export async function addEntry(e: Entry) {
+  const userId = await me();
+  const [s] = await db.select({ id: saving.id }).from(saving).where(and(eq(saving.id, id(e.savingId)), eq(saving.userId, userId)));
+  if (!s) throw new Error("Not found");
+  await db.insert(savingEntry).values({ id: id(e.id), userId, savingId: s.id, amount: money(e.amount, true), date: reqDate(e.date), note: text(e.note, 200) });
+}
+export async function deleteEntry(entryId: string) {
+  const userId = await me();
+  await db.delete(savingEntry).where(and(eq(savingEntry.id, id(entryId)), eq(savingEntry.userId, userId)));
 }

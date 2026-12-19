@@ -27,3 +27,17 @@ export const short = (n: number) => {
   return (n < 0 ? "-" : "") + (a >= 1e9 ? num(a / 1e9) + "tỷ" : a >= 1e6 ? num(a / 1e6) + "tr" : a >= 1e3 ? num(a / 1e3) + "k" : String(a));
 };
 export const MAX_AMOUNT = 1e12;
+
+export type Debt = { id: string; name: string; principal: number; rate: number; start: string };
+export type Payment = { id: string; debtId: string; amount: number; date: string };
+export type Saving = { id: string; name: string; target: number | null };
+export type Entry = { id: string; savingId: string; amount: number; date: string; note: string };
+export type Money = { txns: Txn[]; limit: number | null; debts: Debt[]; payments: Payment[]; savings: Saving[]; entries: Entry[] };
+
+/** Simple interest (not compounded) on the original amount, per year. */
+export function debtOwed(d: Debt, payments: Payment[], today: string) {
+  const days = Math.max(0, Math.round((Date.parse(today) - Date.parse(d.start)) / 864e5));
+  const interest = Math.round((d.principal * d.rate * days) / 36500);
+  const paid = payments.filter((p) => p.debtId === d.id).reduce((s, p) => s + p.amount, 0);
+  return { interest, total: d.principal + interest, paid, left: d.principal + interest - paid };
+}

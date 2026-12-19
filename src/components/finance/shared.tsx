@@ -66,7 +66,7 @@ export function TxnRow({ t, onOpen }: { t: Txn; onOpen: (t: Txn) => void }) {
   );
 }
 
-const group = (digits: string) => (digits ? Number(digits).toLocaleString("vi-VN") : "");
+export const group = (digits: string) => (digits ? Number(digits).toLocaleString("vi-VN") : "");
 const hhmm = () => {
   const m = nowMinutes();
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -192,5 +192,14 @@ function LimitForm({ onClose }: { onClose: () => void }) {
         </Button>
       </DialogFooter>
     </>
+  );
+}
+
+export function AmountInput({ digits, setDigits, placeholder = "0", label = "Số tiền", autoFocus }: { digits: string; setDigits: (d: string) => void; placeholder?: string; label?: string; autoFocus?: boolean }) {
+  return (
+    <div className="relative">
+      <Input autoFocus={autoFocus} inputMode="numeric" placeholder={placeholder} aria-label={label} value={group(digits)} onChange={(e) => setDigits(e.target.value.replace(/\D/g, "").slice(0, 13))} className="h-12 pr-9 text-lg font-semibold tabular-nums md:text-lg" />
+      <span className="absolute top-1/2 right-3.5 -translate-y-1/2 text-muted-foreground">đ</span>
+    </div>
   );
 }

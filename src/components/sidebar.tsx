@@ -40,6 +40,8 @@ const SECTIONS: Sec[] = [
       { href: "/tai-chinh", label: "Tổng quan", color: "#30b0c7" },
       { href: "/tai-chinh/giao-dich", label: "Giao dịch", color: "#ff9500" },
       { href: "/tai-chinh/thong-ke", label: "Thống kê", color: "#5856d6" },
+      { href: "/tai-chinh/no", label: "Nợ", color: "#ff3b30" },
+      { href: "/tai-chinh/tiet-kiem", label: "Tiết kiệm", color: "#34c759" },
     ],
   },
 ];
