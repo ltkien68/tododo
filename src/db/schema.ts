@@ -1,4 +1,4 @@
-import { boolean, date, index, jsonb, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, index, jsonb, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 /* Better Auth tables (names and columns are fixed by the library) */
 export const user = pgTable("user", {
@@ -98,3 +98,24 @@ export const page = pgTable(
   },
   (t) => [index("page_user_idx").on(t.userId)],
 );
+
+export const txn = pgTable(
+  "txn",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // expense | income
+    amount: bigint("amount", { mode: "number" }).notNull(), // whole VND
+    category: text("category").notNull(), // key from src/lib/finance.ts
+    note: text("note").notNull().default(""),
+    date: date("date", { mode: "string" }).notNull(),
+    time: text("time"), // "HH:MM"
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("txn_user_date_idx").on(t.userId, t.date)],
+);
+
+export const financeSetting = pgTable("finance_setting", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  monthLimit: bigint("month_limit", { mode: "number" }), // null = no limit
+});

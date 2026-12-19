@@ -31,7 +31,17 @@ const SECTIONS: Sec[] = [
   { key: "books", label: "Books", icon: BookOpen, soon: "#ff2d55", items: [] },
   { key: "notes", label: "Notes", icon: NotebookPen, soon: "#ffcc00", items: [] },
   { key: "diary", label: "Diary", icon: BookHeart, soon: "#5ac8fa", items: [] },
-  { key: "finance", label: "Finance", icon: Wallet, soon: "#30b0c7", items: [] },
+  {
+    key: "finance",
+    label: "Finance",
+    icon: Wallet,
+    soon: "#30b0c7",
+    items: [
+      { href: "/tai-chinh", label: "Tổng quan", color: "#30b0c7" },
+      { href: "/tai-chinh/giao-dich", label: "Giao dịch", color: "#ff9500" },
+      { href: "/tai-chinh/thong-ke", label: "Thống kê", color: "#5856d6" },
+    ],
+  },
 ];
 
 const row = "flex h-9 w-full items-center rounded-lg text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50";

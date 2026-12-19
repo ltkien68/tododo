@@ -1,0 +1,29 @@
+import { Banknote, Bus, Gamepad2, GraduationCap, Gift, HeartPulse, Home, ShoppingBag, Utensils, Wallet, type LucideIcon } from "lucide-react";
+
+export type Kind = "expense" | "income";
+export type Txn = { id: string; kind: Kind; amount: number; category: string; note: string; date: string; time: string | null };
+
+// shortcut: fixed category list, add a user-defined categories table when people ask for it.
+export const CATS: Record<string, { kind: Kind; label: string; icon: LucideIcon; color: string }> = {
+  housing: { kind: "expense", label: "Nhà ở", icon: Home, color: "#e0c08c" },
+  food: { kind: "expense", label: "Ăn uống", icon: Utensils, color: "#f0c850" },
+  transport: { kind: "expense", label: "Di chuyển", icon: Bus, color: "#5ac8fa" },
+  shopping: { kind: "expense", label: "Mua sắm", icon: ShoppingBag, color: "#ff6b8b" },
+  fun: { kind: "expense", label: "Giải trí", icon: Gamepad2, color: "#af52de" },
+  health: { kind: "expense", label: "Sức khỏe", icon: HeartPulse, color: "#34c759" },
+  study: { kind: "expense", label: "Học tập", icon: GraduationCap, color: "#007aff" },
+  other: { kind: "expense", label: "Khác", icon: Wallet, color: "#a1a1aa" },
+  salary: { kind: "income", label: "Lương", icon: Banknote, color: "#8fd9a8" },
+  bonus: { kind: "income", label: "Thưởng", icon: Gift, color: "#f0c850" },
+  other_in: { kind: "income", label: "Thu khác", icon: Wallet, color: "#a1a1aa" },
+};
+export const catsOf = (k: Kind) => Object.entries(CATS).filter(([, c]) => c.kind === k).map(([key, c]) => ({ key, ...c }));
+
+export const vnd = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
+/** 1.550.000 -> 1,55tr; 50.000 -> 50k */
+export const short = (n: number) => {
+  const a = Math.abs(n);
+  const num = (x: number) => String(Math.round(x * 100) / 100).replace(".", ",");
+  return (n < 0 ? "-" : "") + (a >= 1e9 ? num(a / 1e9) + "tỷ" : a >= 1e6 ? num(a / 1e6) + "tr" : a >= 1e3 ? num(a / 1e3) + "k" : String(a));
+};
+export const MAX_AMOUNT = 1e12;

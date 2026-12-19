@@ -2,10 +2,11 @@
 
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { attachment, page, subtask, task } from "@/db/schema";
+import { attachment, financeSetting, page, subtask, task, txn } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { normalizeUrl } from "@/lib/url";
 import { GROUPS, QUADS, REPEATS, type TaskPatch } from "@/lib/types";
+import { CATS, MAX_AMOUNT, type Txn } from "@/lib/finance";
 import { BLOCK_TYPES, type Block } from "@/lib/blocks";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -153,4 +154,35 @@ export async function updatePage(pageId: string, patch: { title?: string; blocks
 export async function deletePage(pageId: string) {
   const userId = await me();
   await db.delete(page).where(and(eq(page.id, id(pageId)), eq(page.userId, userId)));
+}
+
+/* Finance */
+function txnCols(t: Omit<Txn, "id">) {
+  const cat = CATS[t.category];
+  if (!cat || cat.kind !== t.kind) throw new Error("Invalid category");
+  if (!Number.isInteger(t.amount) || t.amount < 1 || t.amount > MAX_AMOUNT) throw new Error("Invalid amount");
+  const date = nullable(t.date, DATE);
+  if (!date) throw new Error("Invalid date");
+  return { kind: t.kind, amount: t.amount, category: t.category, note: text(t.note, 200), date, time: nullable(t.time, TIME) };
+}
+
+export async function createTxn(input: Txn) {
+  const userId = await me();
+  await db.insert(txn).values({ ...txnCols(input), id: id(input.id), userId });
+}
+
+export async function updateTxn(input: Txn) {
+  const userId = await me();
+  await db.update(txn).set(txnCols(input)).where(and(eq(txn.id, id(input.id)), eq(txn.userId, userId)));
+}
+
+export async function deleteTxn(txnId: string) {
+  const userId = await me();
+  await db.delete(txn).where(and(eq(txn.id, id(txnId)), eq(txn.userId, userId)));
+}
+
+export async function setMonthLimit(limit: number | null) {
+  const userId = await me();
+  if (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > MAX_AMOUNT)) throw new Error("Invalid limit");
+  await db.insert(financeSetting).values({ userId, monthLimit: limit }).onConflictDoUpdate({ target: financeSetting.userId, set: { monthLimit: limit } });
 }
