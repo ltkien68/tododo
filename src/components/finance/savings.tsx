@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { AmountInput } from "@/components/finance/shared";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -15,8 +16,9 @@ type Dlg = { kind: "need" } | { kind: "jar"; s?: Saving } | { kind: "move"; s: S
 const dmy = (s: string) => s.split("-").reverse().join("/");
 
 export function SavingsView() {
-  const { savings, entries, removeEntry, need } = useFinance();
+  const { savings, entries, removeEntry, need, removeSaving } = useFinance();
   const [dlg, setDlg] = useState<Dlg>(null);
+  const [askDel, setAskDel] = useState<Saving | null>(null);
   const bal = (id: string) => entries.filter((e) => e.savingId === id).reduce((s, e) => s + e.amount, 0);
   const total = savings.reduce((s, x) => s + bal(x.id), 0);
   return (
@@ -64,6 +66,9 @@ export function SavingsView() {
                   <p className="text-2xl font-bold tabular-nums">{vnd(b)}</p>
                 </button>
                 <div className="flex shrink-0 gap-1.5">
+                  <Button size="icon-sm" variant="ghost" className="text-muted-foreground" aria-label={`Xóa hũ ${s.name}`} onClick={() => setAskDel(s)}>
+                    <Trash2 />
+                  </Button>
                   <Button size="sm" variant="outline" disabled={b <= 0} onClick={() => setDlg({ kind: "move", s, out: true })}>
                     Rút
                   </Button>
@@ -108,16 +113,28 @@ export function SavingsView() {
       <Dialog open={!!dlg} onOpenChange={(o) => !o && setDlg(null)}>
         <DialogContent className="sm:max-w-sm">
           {dlg?.kind === "need" && <NeedForm onClose={() => setDlg(null)} />}
-          {dlg?.kind === "jar" && <JarForm key={dlg.s?.id ?? "new"} s={dlg.s} onClose={() => setDlg(null)} />}
+          {dlg?.kind === "jar" && <JarForm key={dlg.s?.id ?? "new"} s={dlg.s} onClose={() => setDlg(null)} onDelete={(x) => (setDlg(null), setAskDel(x))} />}
           {dlg?.kind === "move" && <MoveForm key={dlg.s.id + dlg.out} s={dlg.s} out={dlg.out} max={bal(dlg.s.id)} onClose={() => setDlg(null)} />}
         </DialogContent>
       </Dialog>
+      <AlertDialog open={!!askDel} onOpenChange={(o) => !o && setAskDel(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Xóa hũ &quot;{askDel?.name}&quot;?</AlertDialogTitle>
+            <AlertDialogDescription>Toàn bộ lịch sử gửi và rút của hũ này cũng bị xóa, số dư này sẽ không còn tính vào tổng tiết kiệm. Không hoàn tác được.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Hủy</AlertDialogCancel>
+            <AlertDialogAction onClick={() => askDel && removeSaving(askDel.id)}>Xóa</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
 
-function JarForm({ s, onClose }: { s?: Saving; onClose: () => void }) {
-  const { saveSaving, removeSaving } = useFinance();
+function JarForm({ s, onClose, onDelete }: { s?: Saving; onClose: () => void; onDelete: (s: Saving) => void }) {
+  const { saveSaving } = useFinance();
   const [name, setName] = useState(s?.name ?? "");
   const [digits, setDigits] = useState(s?.target ? String(s.target) : "");
   const n = Number(digits);
@@ -132,7 +149,7 @@ function JarForm({ s, onClose }: { s?: Saving; onClose: () => void }) {
       </div>
       <DialogFooter className="gap-2 sm:justify-between">
         {s ? (
-          <Button variant="ghost" className="gap-1.5 text-destructive" onClick={() => (removeSaving(s.id), onClose())}>
+          <Button variant="ghost" className="gap-1.5 text-destructive" onClick={() => onDelete(s)}>
             <Trash2 /> Xóa
           </Button>
         ) : (
