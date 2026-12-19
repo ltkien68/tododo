@@ -110,6 +110,7 @@ function Body({ t }: { t: Task }) {
             <Input type="time" value={t.start ?? ""} onChange={(e) => patch(t.id, { start: e.target.value || null })} aria-label="Giờ bắt đầu" className={cn("h-10", quiet)} />
             <span className="text-muted-foreground">–</span>
             <Input type="time" value={t.end ?? ""} onChange={(e) => patch(t.id, { end: e.target.value || null })} aria-label="Giờ kết thúc" className={cn("h-10", quiet)} />
+            {t.start && t.end && t.end < t.start && <span className="shrink-0 text-xs text-muted-foreground">+1 ngày</span>}
           </div>
         </Row>
         <Row icon={Tag} label="Nhóm">

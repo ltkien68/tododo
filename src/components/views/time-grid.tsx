@@ -2,19 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Chip, DragGhost, useChipDrag } from "@/components/views/chip";
-import { addDays, dayOf, dow, nowMinutes, todayISO, weekStart, WEEKDAYS } from "@/lib/date";
+import { addDays, dayOf, dow, nowMinutes, parse, todayISO, weekStart, WEEKDAYS } from "@/lib/date";
 import { beginDrag, clamp, layoutOverlaps } from "@/lib/drag";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { Task } from "@/lib/types";
 
 const STEP = 30; // minutes per drag step
-const H0 = 6; // first visible hour
-const HOURS = 17;
+const H0 = 0; // first visible hour
+const HOURS = 24;
 const HH = 56; // px per hour
 const END = (H0 + HOURS) * 60;
 const pad = (n: number) => String(n).padStart(2, "0");
-const fmt = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+const fmt = (m: number) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+const daysBetween = (a: string, b: string) => Math.round((parse(a).getTime() - parse(b).getTime()) / 864e5);
 const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 const snap = (m: number) => Math.round(m / STEP) * STEP;
 
@@ -43,7 +44,7 @@ export function TimeGrid({ week }: { week: boolean }) {
   const commit = () => {
     const d = dragRef.current;
     upd(null);
-    if (d) patch(d.id, { date: d.date, start: fmt(d.s), end: fmt(d.e) });
+    if (d) patch(d.id, { date: d.date, start: fmt(d.s), end: fmt(d.e) }); // an end earlier than the start means the next day
   };
   const locate = (x: number, y: number) => {
     const r = colsRef.current!.getBoundingClientRect();
@@ -51,22 +52,31 @@ export function TimeGrid({ week }: { week: boolean }) {
     return { date: cols[i], min: H0 * 60 + ((y - r.top) / HH) * 60 };
   };
 
+  // minutes are relative to the task's start day; e > 1440 means it runs past midnight and is drawn as two pieces
   const timed = tasks
     .filter((t) => t.date && t.start)
-    .map((t) => {
+    .flatMap((t) => {
       const d = drag?.id === t.id ? drag : null;
       const s = d ? d.s : mins(t.start!);
-      return { t, date: d ? d.date : t.date!, s, e: d ? d.e : t.end ? mins(t.end) : s + 60 };
+      const date = d ? d.date : t.date!;
+      const e = d ? d.e : t.end ? (mins(t.end) < s ? mins(t.end) + 1440 : mins(t.end)) : s + 60;
+      const whole = { t, s, e };
+      return e > 1440 ? [{ ...whole, date, from: s, to: 1440, off: 0 }, { ...whole, date: addDays(date, 1), from: 0, to: e - 1440, off: 1440 }] : [{ ...whole, date, from: s, to: e, off: 0 }];
     });
 
-  const move = (ev: React.PointerEvent, t: Task, s: number, e: number) => {
-    const grab = locate(ev.clientX, ev.clientY).min - s;
+  const move = (ev: React.PointerEvent, t: Task, s: number, e: number, off: number) => {
+    const grab = locate(ev.clientX, ev.clientY).min + off - s;
     const dur = e - s;
     beginDrag(ev, {
       onMove: (x, y) => {
         const p = locate(x, y);
-        const ns = clamp(snap(p.min - grab), H0 * 60, END - dur);
-        upd({ id: t.id, date: p.date, s: ns, e: ns + dur });
+        const total = snap(p.min - grab);
+        if (e <= END) {
+          const ns = clamp(total, H0 * 60, END - dur);
+          return upd({ id: t.id, date: p.date, s: ns, e: ns + dur });
+        }
+        const ns = ((total % 1440) + 1440) % 1440; // past midnight: the start may land on another day
+        upd({ id: t.id, date: addDays(p.date, Math.floor(total / 1440)), s: ns, e: ns + dur });
       },
       onEnd: commit,
       onCancel: () => upd(null),
@@ -77,9 +87,10 @@ export function TimeGrid({ week }: { week: boolean }) {
     ev.stopPropagation();
     beginDrag(ev, {
       immediate: true,
-      onMove: (_, y) => {
-        const m = snap(locate(0, y).min);
-        upd(edge === "bottom" ? { id: t.id, date, s, e: clamp(m, s + STEP, END) } : { id: t.id, date, s: clamp(m, H0 * 60, e - STEP), e });
+      onMove: (x, y) => {
+        const p = locate(x, y);
+        const m = snap(p.min + daysBetween(p.date, date) * 1440); // relative to the start day, so the bottom edge can cross midnight
+        upd(edge === "bottom" ? { id: t.id, date, s, e: clamp(m, s + STEP, Math.min(s + 1440 - STEP, 2 * 1440)) } : { id: t.id, date, s: clamp(m, H0 * 60, e - STEP), e });
       },
       onEnd: commit,
       onCancel: () => upd(null),
@@ -135,7 +146,7 @@ export function TimeGrid({ week }: { week: boolean }) {
           <div ref={colsRef} className="grid" style={gridStyle}>
             {cols.map((d) => {
               const items = timed.filter((x) => x.date === d);
-              const lay = layoutOverlaps(items.map((x) => ({ id: x.t.id, s: x.s, e: x.e })));
+              const lay = layoutOverlaps(items.map((x) => ({ id: x.t.id, s: x.from, e: x.to })));
               return (
                 <div
                   key={d}
@@ -146,7 +157,7 @@ export function TimeGrid({ week }: { week: boolean }) {
                     backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${HH - 1}px, var(--border) ${HH - 1}px, var(--border) ${HH}px)`,
                   }}
                 >
-                  {items.map(({ t, s, e }) => {
+                  {items.map(({ t, s, e, from, to, off, date }) => {
                     const { col, cols: n } = lay.get(t.id)!;
                     const dragging = drag?.id === t.id;
                     return (
@@ -154,7 +165,7 @@ export function TimeGrid({ week }: { week: boolean }) {
                         key={t.id}
                         role="button"
                         tabIndex={0}
-                        onPointerDown={(ev) => move(ev, t, s, e)}
+                        onPointerDown={(ev) => move(ev, t, s, e, off)}
                         onKeyDown={(ev) => {
                           if (ev.key === "Enter" || ev.key === " ") {
                             ev.preventDefault();
@@ -169,16 +180,16 @@ export function TimeGrid({ week }: { week: boolean }) {
                           t.done && "line-through opacity-50",
                         )}
                         style={{
-                          top: ((s - H0 * 60) / 60) * HH,
-                          height: Math.max(((e - s) / 60) * HH - 2, 20),
+                          top: ((from - H0 * 60) / 60) * HH,
+                          height: Math.max(((to - from) / 60) * HH - 2, 20),
                           left: `calc(${(col / n) * 100}% + 3px)`,
                           width: `calc(${100 / n}% - 6px)`,
                         }}
                       >
-                        <i className="absolute inset-x-0 top-0 z-10 h-2 cursor-ns-resize touch-none" onPointerDown={(ev) => resize(ev, t, "top", d, s, e)} />
+                        {off === 0 && <i className="absolute inset-x-0 top-0 z-10 h-2 cursor-ns-resize touch-none" onPointerDown={(ev) => resize(ev, t, "top", date, s, e)} />}
                         <div className="truncate">{t.title}</div>
-                        {e - s >= 45 && <small className="block font-normal opacity-70">{fmt(s)}–{fmt(e)}</small>}
-                        <i className="absolute inset-x-0 bottom-0 z-10 h-2 cursor-ns-resize touch-none" onPointerDown={(ev) => resize(ev, t, "bottom", d, s, e)} />
+                        {to - from >= 45 && <small className="block font-normal opacity-70">{fmt(s)}–{fmt(e)}</small>}
+                        {to === e - off && <i className="absolute inset-x-0 bottom-0 z-10 h-2 cursor-ns-resize touch-none" onPointerDown={(ev) => resize(ev, t, "bottom", addDays(date, -off / 1440), s, e)} />}
                       </div>
                     );
                   })}
