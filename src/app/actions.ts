@@ -181,6 +181,12 @@ export async function deleteTxn(txnId: string) {
   await db.delete(txn).where(and(eq(txn.id, id(txnId)), eq(txn.userId, userId)));
 }
 
+export async function setMonthNeed(need: number | null) {
+  const userId = await me();
+  if (need !== null && (!Number.isInteger(need) || need < 1 || need > MAX_AMOUNT)) throw new Error("Invalid amount");
+  await db.insert(financeSetting).values({ userId, monthNeed: need }).onConflictDoUpdate({ target: financeSetting.userId, set: { monthNeed: need } });
+}
+
 export async function setMonthLimit(limit: number | null) {
   const userId = await me();
   if (limit !== null && (!Number.isInteger(limit) || limit < 1 || limit > MAX_AMOUNT)) throw new Error("Invalid limit");
@@ -201,7 +207,7 @@ const reqDate = (v: unknown) => {
 export async function saveDebt(d: Debt) {
   const userId = await me();
   if (typeof d.rate !== "number" || !(d.rate >= 0 && d.rate <= 1000)) throw new Error("Invalid rate");
-  const v = { name: text(d.name, 100).trim() || "Khoản nợ", principal: money(d.principal), rate: d.rate, startDate: reqDate(d.start) };
+  const v = { name: text(d.name, 100).trim() || "Khoản nợ", principal: money(d.principal), rate: d.rate, startDate: reqDate(d.start), dueDate: nullable(d.due, DATE) };
   await db.insert(debt).values({ ...v, id: id(d.id), userId }).onConflictDoUpdate({ target: debt.id, set: v, setWhere: eq(debt.userId, userId) });
 }
 export async function deleteDebt(debtId: string) {

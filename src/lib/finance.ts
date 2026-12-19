@@ -28,11 +28,11 @@ export const short = (n: number) => {
 };
 export const MAX_AMOUNT = 1e12;
 
-export type Debt = { id: string; name: string; principal: number; rate: number; start: string };
+export type Debt = { id: string; name: string; principal: number; rate: number; start: string; due: string | null };
 export type Payment = { id: string; debtId: string; amount: number; date: string };
 export type Saving = { id: string; name: string; target: number | null };
 export type Entry = { id: string; savingId: string; amount: number; date: string; note: string };
-export type Money = { txns: Txn[]; limit: number | null; debts: Debt[]; payments: Payment[]; savings: Saving[]; entries: Entry[] };
+export type Money = { txns: Txn[]; limit: number | null; need: number | null; debts: Debt[]; payments: Payment[]; savings: Saving[]; entries: Entry[] };
 
 /** Simple interest (not compounded) on the original amount, per year. */
 export function debtOwed(d: Debt, payments: Payment[], today: string) {

@@ -17,7 +17,8 @@ export async function loadFinance(userId: string): Promise<Money> {
   return {
     txns: rows.map((r) => ({ id: r.id, kind: r.kind as Kind, amount: r.amount, category: r.category, note: r.note, date: r.date, time: r.time })),
     limit: s?.monthLimit ?? null,
-    debts: ds.map((d) => ({ id: d.id, name: d.name, principal: d.principal, rate: d.rate, start: d.startDate })),
+    need: s?.monthNeed ?? null,
+    debts: ds.map((d) => ({ id: d.id, name: d.name, principal: d.principal, rate: d.rate, start: d.startDate, due: d.dueDate })),
     payments: ps.map((p) => ({ id: p.id, debtId: p.debtId, amount: p.amount, date: p.date })),
     savings: ss.map((x) => ({ id: x.id, name: x.name, target: x.target })),
     entries: es.map((e) => ({ id: e.id, savingId: e.savingId, amount: e.amount, date: e.date, note: e.note })),

@@ -14,6 +14,8 @@ type Ctx = {
   save: (t: Txn) => void; // create or update
   remove: (id: string) => void;
   setLimit: (n: number | null) => void;
+  need: number | null;
+  setNeed: (n: number | null) => void;
   debts: Debt[];
   payments: Payment[];
   savings: Saving[];
@@ -34,6 +36,7 @@ export const useFinance = () => useContext(C)!;
 export function FinanceProvider({ initial, children }: { initial: Money; children: React.ReactNode }) {
   const [txns, setTxns] = useState(initial.txns);
   const [limit, setLimitState] = useState(initial.limit);
+  const [need, setNeedState] = useState(initial.need);
   const [debts, setDebts] = useState(initial.debts);
   const [payments, setPayments] = useState(initial.payments);
   const [savings, setSavings] = useState(initial.savings);
@@ -67,6 +70,13 @@ export function FinanceProvider({ initial, children }: { initial: Money; childre
     },
     [run],
   );
+  const setNeed = useCallback(
+    (n: number | null) => {
+      setNeedState(n);
+      run(() => api.setMonthNeed(n));
+    },
+    [run],
+  );
   // insert-or-replace by id, newest first
   const upsert = <T extends { id: string }>(set: React.Dispatch<React.SetStateAction<T[]>>, x: T) => set((l) => (l.some((y) => y.id === x.id) ? l.map((y) => (y.id === x.id ? x : y)) : [x, ...l]));
   const byDate = <T extends { date: string }>(l: T[]) => [...l].sort((a, b) => b.date.localeCompare(a.date));
@@ -83,6 +93,6 @@ export function FinanceProvider({ initial, children }: { initial: Money; childre
     }),
     [run],
   );
-  const value = useMemo(() => ({ txns, limit, month, setMonth, save, remove, setLimit, debts, payments, savings, entries, ...more }), [txns, limit, month, save, remove, setLimit, debts, payments, savings, entries, more]);
+  const value = useMemo(() => ({ txns, limit, need, setNeed, month, setMonth, save, remove, setLimit, debts, payments, savings, entries, ...more }), [txns, limit, need, setNeed, month, save, remove, setLimit, debts, payments, savings, entries, more]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

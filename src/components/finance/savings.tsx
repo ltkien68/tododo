@@ -11,11 +11,11 @@ import { MAX_AMOUNT, vnd, type Saving } from "@/lib/finance";
 import { useFinance } from "@/lib/finance-store";
 import { cn } from "@/lib/utils";
 
-type Dlg = { kind: "jar"; s?: Saving } | { kind: "move"; s: Saving; out: boolean } | null;
+type Dlg = { kind: "need" } | { kind: "jar"; s?: Saving } | { kind: "move"; s: Saving; out: boolean } | null;
 const dmy = (s: string) => s.split("-").reverse().join("/");
 
 export function SavingsView() {
-  const { savings, entries, removeEntry } = useFinance();
+  const { savings, entries, removeEntry, need } = useFinance();
   const [dlg, setDlg] = useState<Dlg>(null);
   const bal = (id: string) => entries.filter((e) => e.savingId === id).reduce((s, e) => s + e.amount, 0);
   const total = savings.reduce((s, x) => s + bal(x.id), 0);
@@ -31,6 +31,25 @@ export function SavingsView() {
         <p className="text-sm text-white/60">Tổng tiết kiệm</p>
         <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums">{vnd(total)}</p>
       </div>
+
+      <section className="mt-3 rounded-2xl border p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-medium text-muted-foreground">Tự do tài chính</h2>
+            {need === null ? (
+              <p className="mt-1 text-sm text-muted-foreground">Nhập chi phí sống 1 tháng để biết tiền tiết kiệm đủ sống bao lâu.</p>
+            ) : (
+              <>
+                <p className="mt-1 text-2xl font-bold tabular-nums">{runway(total, need)}</p>
+                <p className="text-xs text-muted-foreground">Chi phí sống {vnd(need)}/tháng, tiền đang có {vnd(total)}</p>
+              </>
+            )}
+          </div>
+          <Button size="sm" variant="outline" onClick={() => setDlg({ kind: "need" })}>
+            {need === null ? "Nhập" : "Sửa"}
+          </Button>
+        </div>
+      </section>
 
       <div className="mt-5 flex flex-col gap-3">
         {savings.map((s) => {
@@ -88,6 +107,7 @@ export function SavingsView() {
 
       <Dialog open={!!dlg} onOpenChange={(o) => !o && setDlg(null)}>
         <DialogContent className="sm:max-w-sm">
+          {dlg?.kind === "need" && <NeedForm onClose={() => setDlg(null)} />}
           {dlg?.kind === "jar" && <JarForm key={dlg.s?.id ?? "new"} s={dlg.s} onClose={() => setDlg(null)} />}
           {dlg?.kind === "move" && <MoveForm key={dlg.s.id + dlg.out} s={dlg.s} out={dlg.out} max={bal(dlg.s.id)} onClose={() => setDlg(null)} />}
         </DialogContent>
@@ -148,6 +168,38 @@ function MoveForm({ s, out, max, onClose }: { s: Saving; out: boolean; max: numb
       </div>
       <DialogFooter>
         <Button disabled={!ok} onClick={() => (addEntry({ id: crypto.randomUUID(), savingId: s.id, amount: out ? -n : n, date, note: note.trim() }), onClose())}>
+          Lưu
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+/** Whole months plus leftover days, e.g. "7 tháng 12 ngày". */
+function runway(total: number, need: number) {
+  if (total <= 0) return "0 tháng";
+  const m = total / need;
+  const months = Math.floor(m);
+  const days = Math.floor((m - months) * 30);
+  const years = months >= 12 ? ` (≈ ${Math.round((m / 12) * 10) / 10} năm)` : "";
+  return `${months} tháng${days ? ` ${days} ngày` : ""}${years}`;
+}
+
+function NeedForm({ onClose }: { onClose: () => void }) {
+  const { need, setNeed } = useFinance();
+  const [digits, setDigits] = useState(need ? String(need) : "");
+  const n = Number(digits);
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Chi phí sống 1 tháng</DialogTitle>
+      </DialogHeader>
+      <AmountInput autoFocus digits={digits} setDigits={setDigits} label="Chi phí sống mỗi tháng" />
+      <DialogFooter className="gap-2 sm:justify-between">
+        <Button variant="ghost" disabled={need === null} onClick={() => (setNeed(null), onClose())}>
+          Xóa
+        </Button>
+        <Button disabled={!(n >= 1 && n <= MAX_AMOUNT)} onClick={() => (setNeed(n), onClose())}>
           Lưu
         </Button>
       </DialogFooter>

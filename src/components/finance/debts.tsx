@@ -69,7 +69,10 @@ export function DebtsView() {
                 </span>
                 <span className={cn("font-semibold tabular-nums", left <= 0 && "text-green-600 dark:text-green-400")}>{left <= 0 ? "Đã trả hết" : `Còn ${vnd(left)}`}</span>
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">Lãi tạm tính {vnd(interest)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Lãi tạm tính {vnd(interest)}
+                {d.due && <Due due={d.due} today={today} settled={left <= 0} />}
+              </p>
               {payments.some((p) => p.debtId === d.id) && (
                 <ul className="mt-3 border-t pt-2 text-sm">
                   {payments.filter((p) => p.debtId === d.id).map((p) => (
@@ -105,9 +108,10 @@ function DebtForm({ d, onClose }: { d?: Debt; onClose: () => void }) {
   const [digits, setDigits] = useState(d ? String(d.principal) : "");
   const [rate, setRate] = useState(d ? String(d.rate) : "0");
   const [start, setStart] = useState(d?.start ?? todayISO());
+  const [due, setDue] = useState(d?.due ?? "");
   const n = Number(digits);
   const r = Number(rate.replace(",", "."));
-  const ok = n >= 1 && n <= MAX_AMOUNT && r >= 0 && r <= 1000 && !!start && rate.trim() !== "";
+  const ok = n >= 1 && n <= MAX_AMOUNT && r >= 0 && r <= 1000 && !!start && (!due || due >= start) && rate.trim() !== "";
   return (
     <>
       <DialogHeader>
@@ -123,6 +127,10 @@ function DebtForm({ d, onClose }: { d?: Debt; onClose: () => void }) {
           </div>
           <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} aria-label="Ngày vay" />
         </div>
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          Hạn trả
+          <Input type="date" value={due} min={start} onChange={(e) => setDue(e.target.value)} aria-label="Hạn trả (không bắt buộc)" className="flex-1" />
+        </label>
       </div>
       <DialogFooter className="gap-2 sm:justify-between">
         {d ? (
@@ -132,7 +140,7 @@ function DebtForm({ d, onClose }: { d?: Debt; onClose: () => void }) {
         ) : (
           <span />
         )}
-        <Button disabled={!ok} onClick={() => (saveDebt({ id: d?.id ?? crypto.randomUUID(), name: name.trim() || "Khoản nợ", principal: n, rate: r, start }), onClose())}>
+        <Button disabled={!ok} onClick={() => (saveDebt({ id: d?.id ?? crypto.randomUUID(), name: name.trim() || "Khoản nợ", principal: n, rate: r, start, due: due || null }), onClose())}>
           Lưu
         </Button>
       </DialogFooter>
@@ -160,5 +168,16 @@ function PayForm({ d, onClose }: { d: Debt; onClose: () => void }) {
         </Button>
       </DialogFooter>
     </>
+  );
+}
+
+function Due({ due, today, settled }: { due: string; today: string; settled: boolean }) {
+  const days = Math.round((Date.parse(due) - Date.parse(today)) / 864e5);
+  const late = days < 0 && !settled;
+  return (
+    <span className={cn(late && "font-medium text-destructive")}>
+      {" · "}Hạn {dmy(due)}
+      {!settled && (days === 0 ? " (hôm nay)" : late ? ` (quá ${-days} ngày)` : ` (còn ${days} ngày)`)}
+    </span>
   );
 }

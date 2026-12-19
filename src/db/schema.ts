@@ -118,6 +118,7 @@ export const txn = pgTable(
 export const financeSetting = pgTable("finance_setting", {
   userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
   monthLimit: bigint("month_limit", { mode: "number" }), // null = no limit
+  monthNeed: bigint("month_need", { mode: "number" }), // cost of living per month, for the savings runway
 });
 
 export const debt = pgTable("debt", {
@@ -127,6 +128,7 @@ export const debt = pgTable("debt", {
   principal: bigint("principal", { mode: "number" }).notNull(),
   rate: doublePrecision("rate").notNull().default(0), // % per year, simple interest
   startDate: date("start_date", { mode: "string" }).notNull(),
+  dueDate: date("due_date", { mode: "string" }), // optional deadline
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
