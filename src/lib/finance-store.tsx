@@ -83,15 +83,41 @@ export function FinanceProvider({ initial, children }: { initial: Money; childre
   const more = useMemo(
     () => ({
       saveDebt: (d: Debt) => (upsert(setDebts, d), run(() => api.saveDebt(d))),
-      removeDebt: (id: string) => (setDebts((l) => l.filter((x) => x.id !== id)), setPayments((l) => l.filter((p) => p.debtId !== id)), run(() => api.deleteDebt(id))),
-      addPayment: (p: Payment) => (setPayments((l) => byDate([p, ...l])), run(() => api.addPayment(p))),
-      removePayment: (id: string) => (setPayments((l) => l.filter((x) => x.id !== id)), run(() => api.deletePayment(id))),
+      removeDebt: (id: string) => {
+        const ids = payments.filter((p) => p.debtId === id).map((p) => p.id);
+        setDebts((l) => l.filter((x) => x.id !== id));
+        setPayments((l) => l.filter((p) => p.debtId !== id));
+        setTxns((l) => l.filter((t) => !ids.includes(t.id)));
+        run(async () => (await api.deleteDebt(id), Promise.all(ids.map((i) => api.deleteTxn(i)))));
+      },
+      // a payment/entry shares its id with the transaction it creates, so deleting one deletes the other
+      addPayment: (p: Payment) => {
+        const debt = debts.find((d) => d.id === p.debtId);
+        const t: Txn = { id: p.id, kind: "expense", amount: p.amount, category: "debt", note: debt?.name ?? "", date: p.date, time: null };
+        setPayments((l) => byDate([p, ...l]));
+        setTxns((l) => sorted([t, ...l]));
+        run(async () => (await api.addPayment(p), api.createTxn(t)));
+      },
+      removePayment: (id: string) => (setPayments((l) => l.filter((x) => x.id !== id)), setTxns((l) => l.filter((t) => t.id !== id)), run(async () => (await api.deletePayment(id), api.deleteTxn(id)))),
       saveSaving: (s: Saving) => (upsert(setSavings, s), run(() => api.saveSaving(s))),
-      removeSaving: (id: string) => (setSavings((l) => l.filter((x) => x.id !== id)), setEntries((l) => l.filter((e) => e.savingId !== id)), run(() => api.deleteSaving(id))),
-      addEntry: (e: Entry) => (setEntries((l) => byDate([e, ...l])), run(() => api.addEntry(e))),
-      removeEntry: (id: string) => (setEntries((l) => l.filter((x) => x.id !== id)), run(() => api.deleteEntry(id))),
+      removeSaving: (id: string) => {
+        const ids = entries.filter((e) => e.savingId === id).map((e) => e.id);
+        setSavings((l) => l.filter((x) => x.id !== id));
+        setEntries((l) => l.filter((e) => e.savingId !== id));
+        setTxns((l) => l.filter((t) => !ids.includes(t.id)));
+        run(async () => (await api.deleteSaving(id), Promise.all(ids.map((i) => api.deleteTxn(i)))));
+      },
+      // deposit = money leaves the balance (expense), withdrawal = money returns (income)
+      addEntry: (e: Entry) => {
+        const s = savings.find((x) => x.id === e.savingId);
+        const t: Txn = { id: e.id, kind: e.amount > 0 ? "expense" : "income", amount: Math.abs(e.amount), category: e.amount > 0 ? "saving" : "saving_out", note: s?.name ?? "", date: e.date, time: null };
+        setEntries((l) => byDate([e, ...l]));
+        setTxns((l) => sorted([t, ...l]));
+        run(async () => (await api.addEntry(e), api.createTxn(t)));
+      },
+      removeEntry: (id: string) => (setEntries((l) => l.filter((x) => x.id !== id)), setTxns((l) => l.filter((t) => t.id !== id)), run(async () => (await api.deleteEntry(id), api.deleteTxn(id)))),
     }),
-    [run],
+    [run, debts, payments, savings, entries],
   );
   const value = useMemo(() => ({ txns, limit, need, setNeed, month, setMonth, save, remove, setLimit, debts, payments, savings, entries, ...more }), [txns, limit, need, setNeed, month, save, remove, setLimit, debts, payments, savings, entries, more]);
   return <C.Provider value={value}>{children}</C.Provider>;

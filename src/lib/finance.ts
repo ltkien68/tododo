@@ -1,4 +1,4 @@
-import { Banknote, Bus, Gamepad2, GraduationCap, Gift, HeartPulse, Home, ShoppingBag, Utensils, Wallet, type LucideIcon } from "lucide-react";
+import { Banknote, Bus, Gamepad2, GraduationCap, Gift, HeartPulse, Home, ShoppingBag, Landmark, PiggyBank, Utensils, Wallet, type LucideIcon } from "lucide-react";
 
 export type Kind = "expense" | "income";
 export type Txn = { id: string; kind: Kind; amount: number; category: string; note: string; date: string; time: string | null };
@@ -16,8 +16,13 @@ export const CATS: Record<string, { kind: Kind; label: string; icon: LucideIcon;
   salary: { kind: "income", label: "Lương", icon: Banknote, color: "#8fd9a8" },
   bonus: { kind: "income", label: "Thưởng", icon: Gift, color: "#f0c850" },
   other_in: { kind: "income", label: "Thu khác", icon: Wallet, color: "#a1a1aa" },
+  // created by debt payments and savings deposits/withdrawals, not picked by hand
+  debt: { kind: "expense", label: "Trả nợ", icon: Landmark, color: "#ff9500" },
+  saving: { kind: "expense", label: "Gửi tiết kiệm", icon: PiggyBank, color: "#30b0c7" },
+  saving_out: { kind: "income", label: "Rút tiết kiệm", icon: PiggyBank, color: "#30b0c7" },
 };
-export const catsOf = (k: Kind) => Object.entries(CATS).filter(([, c]) => c.kind === k).map(([key, c]) => ({ key, ...c }));
+const AUTO = new Set(["debt", "saving", "saving_out"]);
+export const catsOf = (k: Kind) => Object.entries(CATS).filter(([key, c]) => c.kind === k && !AUTO.has(key)).map(([key, c]) => ({ key, ...c }));
 
 export const vnd = (n: number) => `${n.toLocaleString("vi-VN")}đ`;
 /** 1.550.000 -> 1,55tr; 50.000 -> 50k */
