@@ -11,11 +11,11 @@ import { useStore } from "@/lib/store";
 import { usePages } from "@/lib/pages-store";
 import { cn } from "@/lib/utils";
 
-type Item = { href: string; label: string; color: string; match?: string };
-type Sec = { key: string; label: string; icon: LucideIcon; soon: string; items: Item[] };
+export type Item = { href: string; label: string; color: string; match?: string };
+export type Sec = { key: string; label: string; icon: LucideIcon; soon: string; items: Item[] };
 
 // Apple system colors for the dots
-const SECTIONS: Sec[] = [
+export const SECTIONS: Sec[] = [
   {
     key: "task",
     label: "Task",
