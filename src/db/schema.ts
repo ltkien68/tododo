@@ -1,4 +1,4 @@
-import { bigint, boolean, date, doublePrecision, index, jsonb, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, doublePrecision, index, jsonb, uniqueIndex, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 /* Better Auth tables (names and columns are fixed by the library) */
 export const user = pgTable("user", {
@@ -158,3 +158,26 @@ export const savingEntry = pgTable("saving_entry", {
   note: text("note").notNull().default(""),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+export const habit = pgTable("habit", {
+  id: uuid("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  color: text("color").notNull(),
+  icon: text("icon").notNull(),
+  days: text("days").notNull().default("1111111"), // Monday first, 1 = scheduled
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const habitCheck = pgTable(
+  "habit_check",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    habitId: uuid("habit_id").notNull().references(() => habit.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    time: text("time").notNull(), // "HH:MM" when it was ticked
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("habit_check_day_idx").on(t.habitId, t.date), index("habit_check_user_idx").on(t.userId)],
+);

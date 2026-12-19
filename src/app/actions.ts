@@ -2,11 +2,12 @@
 
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { attachment, debt, debtPayment, financeSetting, page, saving, savingEntry, subtask, task, txn } from "@/db/schema";
+import { attachment, debt, habit, habitCheck, debtPayment, financeSetting, page, saving, savingEntry, subtask, task, txn } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { normalizeUrl } from "@/lib/url";
 import { GROUPS, QUADS, REPEATS, type TaskPatch } from "@/lib/types";
 import { CATS, MAX_AMOUNT, type Debt, type Entry, type Payment, type Saving, type Txn } from "@/lib/finance";
+import { HABIT_COLORS, HABIT_ICONS, type Check, type Habit } from "@/lib/habits";
 import { BLOCK_TYPES, type Block } from "@/lib/blocks";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -243,4 +244,26 @@ export async function addEntry(e: Entry) {
 export async function deleteEntry(entryId: string) {
   const userId = await me();
   await db.delete(savingEntry).where(and(eq(savingEntry.id, id(entryId)), eq(savingEntry.userId, userId)));
+}
+
+/* Habits */
+export async function saveHabit(h: Habit) {
+  const userId = await me();
+  if (!(h.color in HABIT_COLORS) || !(h.icon in HABIT_ICONS) || !/^[01]{7}$/.test(h.days) || h.days === "0000000") throw new Error("Invalid habit");
+  const v = { name: text(h.name, 100).trim() || "Thói quen", color: h.color, icon: h.icon, days: h.days };
+  await db.insert(habit).values({ ...v, id: id(h.id), userId }).onConflictDoUpdate({ target: habit.id, set: v, setWhere: eq(habit.userId, userId) });
+}
+export async function deleteHabit(habitId: string) {
+  const userId = await me();
+  await db.delete(habit).where(and(eq(habit.id, id(habitId)), eq(habit.userId, userId)));
+}
+export async function checkHabit(c: Check) {
+  const userId = await me();
+  const [h] = await db.select({ id: habit.id }).from(habit).where(and(eq(habit.id, id(c.habitId)), eq(habit.userId, userId)));
+  if (!h) throw new Error("Not found");
+  await db.insert(habitCheck).values({ id: id(c.id), userId, habitId: h.id, date: reqDate(c.date), time: nullable(c.time, TIME) ?? "00:00" }).onConflictDoNothing();
+}
+export async function uncheckHabit(habitId: string, day: string) {
+  const userId = await me();
+  await db.delete(habitCheck).where(and(eq(habitCheck.habitId, id(habitId)), eq(habitCheck.date, reqDate(day)), eq(habitCheck.userId, userId)));
 }

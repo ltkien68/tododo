@@ -27,7 +27,7 @@ const SECTIONS: Sec[] = [
       { href: "/ma-tran", label: "Ma trận", color: "#34c759" },
     ],
   },
-  { key: "habits", label: "Habits", icon: Repeat, soon: "#af52de", items: [] },
+  { key: "habits", label: "Habits", icon: Repeat, soon: "#af52de", items: [{ href: "/habits", label: "Thói quen", color: "#ff9500" }] },
   { key: "books", label: "Books", icon: BookOpen, soon: "#ff2d55", items: [] },
   { key: "notes", label: "Notes", icon: NotebookPen, soon: "#ffcc00", items: [] },
   { key: "diary", label: "Diary", icon: BookHeart, soon: "#5ac8fa", items: [] },
