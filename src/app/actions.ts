@@ -8,7 +8,7 @@ import { todayISO } from "@/lib/date";
 import { normalizeUrl } from "@/lib/url";
 import { GROUPS, QUADS, REPEATS, type TaskPatch } from "@/lib/types";
 import { CATS, MAX_AMOUNT, type Debt, type Entry, type Payment, type Saving, type Txn } from "@/lib/finance";
-import { HABIT_COLORS, HABIT_ICONS, type Check, type Habit } from "@/lib/habits";
+import { HABIT_COLORS, HABIT_ICONS, HEX, type Check, type Habit } from "@/lib/habits";
 import { BLOCK_TYPES, type Block } from "@/lib/blocks";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -250,7 +250,7 @@ export async function deleteEntry(entryId: string) {
 /* Habits */
 export async function saveHabit(h: Habit) {
   const userId = await me();
-  if (!(h.color in HABIT_COLORS) || !(h.icon in HABIT_ICONS) || !/^[01]{7}$/.test(h.days) || h.days === "0000000") throw new Error("Invalid habit");
+  if (!(h.color in HABIT_COLORS || HEX.test(h.color)) || !(h.icon in HABIT_ICONS) || !/^[01]{7}$/.test(h.days) || h.days === "0000000") throw new Error("Invalid habit");
   const v = { name: text(h.name, 100).trim() || "Thói quen", color: h.color, icon: h.icon, days: h.days };
   const pos = Number.isInteger(h.pos) && h.pos >= 0 && h.pos < 100000 ? h.pos : 0;
   await db.insert(habit).values({ ...v, position: pos, id: id(h.id), userId }).onConflictDoUpdate({ target: habit.id, set: v, setWhere: eq(habit.userId, userId) });

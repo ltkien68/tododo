@@ -105,7 +105,7 @@ export function Sidebar({ user }: { user: User }) {
                       <Link
                         key={i.href}
                         href={i.href}
-                        className={cn(row, "gap-3.5 pr-3 pl-4 text-muted-foreground hover:bg-muted hover:text-foreground", active && "bg-muted font-medium text-foreground")}
+                        className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted hover:text-foreground", active && "bg-muted font-medium text-foreground")}
                       >
                         <i className="size-2.5 shrink-0 rounded-full" style={{ background: i.color }} />
                         {i.label}
@@ -113,13 +113,13 @@ export function Sidebar({ user }: { user: User }) {
                     );
                   })}
                   {s.key === "notes" && (
-                    <Link href="/ghi-chu" className={cn(row, "gap-3.5 pr-3 pl-4 text-muted-foreground hover:bg-muted hover:text-foreground", pathname === "/ghi-chu" && "bg-muted font-medium text-foreground")}>
+                    <Link href="/ghi-chu" className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted hover:text-foreground", pathname === "/ghi-chu" && "bg-muted font-medium text-foreground")}>
                       <Plus className="size-2.5 shrink-0" />
                       Tất cả ghi chú
                     </Link>
                   )}
                   {s.items.length === 0 && s.key !== "notes" && (
-                    <div className={cn(row, "gap-3.5 pr-3 pl-4 text-muted-foreground opacity-60")} aria-disabled>
+                    <div className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground opacity-60")} aria-disabled>
                       <i className="size-2.5 shrink-0 rounded-full" style={{ background: s.soon }} />
                       Sắp có
                     </div>

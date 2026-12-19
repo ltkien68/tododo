@@ -6,19 +6,19 @@ import { HabitDialog, HistoryDialog } from "@/components/habits/dialogs";
 import { Button } from "@/components/ui/button";
 import { beginDrag } from "@/lib/drag";
 import { addDays, dayOf, dow, longDay, todayISO, weekStart, WEEKDAYS, yearOf } from "@/lib/date";
-import { HABIT_COLORS, HABIT_ICONS, scheduled, streak, type Habit } from "@/lib/habits";
+import { colorOf, HABIT_ICONS, scheduled, streak, type Habit } from "@/lib/habits";
 import { useHabits } from "@/lib/habits-store";
 import { cn } from "@/lib/utils";
 
 type Mode = "tuan" | "lich" | "nam";
 const MODES: [Mode, string][] = [["tuan", "Tuần"], ["lich", "Lịch"], ["nam", "Năm"]];
 
-const tint = (h: Habit, a = "26") => `${HABIT_COLORS[h.color]}${a}`;
+const tint = (h: Habit, a = "26") => `${colorOf(h)}${a}`;
 
 function Tile({ h }: { h: Habit }) {
   const Icon = HABIT_ICONS[h.icon];
   return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ background: tint(h, "33"), color: HABIT_COLORS[h.color] }}>
+    <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ background: tint(h, "33"), color: colorOf(h) }}>
       <Icon className="size-5" />
     </span>
   );
@@ -115,7 +115,7 @@ export function HabitsView() {
                 <b className={cn("grid size-9 place-items-center rounded-full text-[15px] font-semibold text-foreground", d === sel && "bg-primary text-primary-foreground", d === today && d !== sel && "ring-1 ring-foreground/40")}>{dayOf(d)}</b>
                 <span className="flex h-1.5 gap-0.5">
                   {todo.slice(0, 4).map((h) => (
-                    <i key={h.id} className="size-1.5 rounded-full" style={{ background: HABIT_COLORS[h.color], opacity: has(h, d) ? 1 : 0.35 }} />
+                    <i key={h.id} className="size-1.5 rounded-full" style={{ background: colorOf(h), opacity: has(h, d) ? 1 : 0.35 }} />
                   ))}
                 </span>
               </button>
@@ -152,7 +152,7 @@ export function HabitsView() {
                     aria-pressed={has(h, sel)}
                     aria-label={`${has(h, sel) ? "Bỏ check" : "Check"} ${h.name}`}
                     className="grid size-11 place-items-center rounded-xl border-2 transition-[background,scale] duration-150 active:scale-95 disabled:opacity-30"
-                    style={{ borderColor: HABIT_COLORS[h.color], background: has(h, sel) ? HABIT_COLORS[h.color] : "transparent", color: has(h, sel) ? "#fff" : HABIT_COLORS[h.color] }}
+                    style={{ borderColor: colorOf(h), background: has(h, sel) ? colorOf(h) : "transparent", color: has(h, sel) ? "#fff" : colorOf(h) }}
                   >
                     <Check className="size-5" />
                   </button>
@@ -169,7 +169,7 @@ export function HabitsView() {
                         aria-label={`${h.name} ngày ${dayOf(d)}`}
                         aria-pressed={on}
                         className={cn("flex h-14 flex-col items-center justify-center rounded-xl text-[11px] font-medium transition-colors", !scheduled(h, d) && "opacity-30", ok && "cursor-pointer", d === today && "border-2 border-dashed", d === sel && "ring-2 ring-foreground/30")}
-                        style={{ background: on ? HABIT_COLORS[h.color] : tint(h, "26"), color: on ? "#fff" : HABIT_COLORS[h.color], borderColor: HABIT_COLORS[h.color] }}
+                        style={{ background: on ? colorOf(h) : tint(h, "26"), color: on ? "#fff" : colorOf(h), borderColor: colorOf(h) }}
                       >
                         {on ? <Check className="size-4" /> : null}
                         <span className={cn(on && "text-[10px] opacity-90")}>
@@ -195,11 +195,11 @@ export function HabitsView() {
                     const on = has(h, d);
                     return (
                       <div key={h.id} className="flex items-center gap-3 rounded-xl border px-3 py-2.5" style={{ background: tint(h, "1f"), borderColor: tint(h, "55") }}>
-                        <span style={{ color: HABIT_COLORS[h.color] }}>{(() => { const I = HABIT_ICONS[h.icon]; return <I className="size-[18px]" />; })()}</span>
+                        <span style={{ color: colorOf(h) }}>{(() => { const I = HABIT_ICONS[h.icon]; return <I className="size-[18px]" />; })()}</span>
                         <span className={cn("min-w-0 flex-1 truncate font-medium", on && "text-muted-foreground line-through")}>{h.name}</span>
                         <span className="hidden gap-1 sm:flex" aria-hidden>
                           {Array.from({ length: 7 }, (_, k) => addDays(d, k - 6)).map((p) => (
-                            <i key={p} className="size-3.5 rounded-[4px]" style={{ background: has(h, p) ? HABIT_COLORS[h.color] : tint(h, "33") }} />
+                            <i key={p} className="size-3.5 rounded-[4px]" style={{ background: has(h, p) ? colorOf(h) : tint(h, "33") }} />
                           ))}
                         </span>
                         <button
@@ -208,7 +208,7 @@ export function HabitsView() {
                           aria-pressed={on}
                           aria-label={`${on ? "Bỏ check" : "Check"} ${h.name}`}
                           className="grid size-8 place-items-center rounded-full border-2 transition-colors disabled:opacity-30"
-                          style={{ borderColor: HABIT_COLORS[h.color], background: on ? HABIT_COLORS[h.color] : "transparent", color: "#fff" }}
+                          style={{ borderColor: colorOf(h), background: on ? colorOf(h) : "transparent", color: "#fff" }}
                         >
                           {on && <Check className="size-4" />}
                         </button>
@@ -248,7 +248,7 @@ function YearMap({ h, year, set, onEdit }: { h: Habit; year: number; set: Set<st
       <div ref={(el) => { if (el) el.scrollLeft = el.scrollWidth; }} className="mt-3 overflow-x-auto pb-1">
         <div className="grid grid-flow-col grid-rows-7 gap-[3px]" style={{ gridTemplateColumns: "repeat(53, 12px)", gridAutoColumns: "12px" }}>
           {days.map((d) => (
-            <i key={d} title={d} className={cn("size-3 rounded-[3px]", !d.startsWith(String(year)) && "invisible")} style={{ background: set.has(d) ? HABIT_COLORS[h.color] : tint(h, "26") }} />
+            <i key={d} title={d} className={cn("size-3 rounded-[3px]", !d.startsWith(String(year)) && "invisible")} style={{ background: set.has(d) ? colorOf(h) : tint(h, "26") }} />
           ))}
         </div>
       </div>

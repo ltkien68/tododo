@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { longDay, todayISO, WEEKDAYS } from "@/lib/date";
-import { HABIT_COLORS, HABIT_ICONS, type Habit } from "@/lib/habits";
+import { colorOf, HABIT_COLORS, HABIT_ICONS, HEX, type Habit } from "@/lib/habits";
 import { useHabits } from "@/lib/habits-store";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +23,9 @@ export function HabitDialog({ state, onClose }: { state: Habit | "new" | null; o
 function HabitForm({ h, onClose }: { h?: Habit; onClose: () => void }) {
   const { saveHabit, removeHabit } = useHabits();
   const [name, setName] = useState(h?.name ?? "");
-  const [color, setColor] = useState(h?.color ?? "orange");
+  const [color, setColor] = useState(h ? colorOf(h) : HABIT_COLORS.orange);
+  const [hex, setHex] = useState(color);
+  const pick = (c: string) => (setColor(c), setHex(c));
   const [icon, setIcon] = useState(h?.icon ?? "flame");
   const [days, setDays] = useState(h?.days ?? "1111111");
   const [ask, setAsk] = useState(false);
@@ -34,14 +36,21 @@ function HabitForm({ h, onClose }: { h?: Habit; onClose: () => void }) {
       </DialogHeader>
       <div className="flex flex-col gap-4">
         <Input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} placeholder="Tên (đọc sách, uống thuốc...)" aria-label="Tên thói quen" />
-        <div className="flex gap-2" role="radiogroup" aria-label="Màu">
-          {Object.entries(HABIT_COLORS).map(([k, c]) => (
-            <button key={k} role="radio" aria-checked={color === k} aria-label={k} onClick={() => setColor(k)} className={cn("size-8 rounded-full transition-transform", color === k && "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-background")} style={{ background: c }} />
-          ))}
+        <div>
+          <p className="mb-1.5 text-xs text-muted-foreground">Màu</p>
+          <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Màu">
+            {Object.entries(HABIT_COLORS).map(([k, c]) => (
+              <button key={k} role="radio" aria-checked={color.toLowerCase() === c} aria-label={k} onClick={() => pick(c)} className={cn("size-8 rounded-full transition-transform", color.toLowerCase() === c && "scale-110 ring-2 ring-foreground ring-offset-2 ring-offset-background")} style={{ background: c }} />
+            ))}
+            <label className="relative size-8 cursor-pointer overflow-hidden rounded-full ring-1 ring-foreground/20 focus-within:ring-2 focus-within:ring-ring" style={{ background: "conic-gradient(red, yellow, lime, aqua, blue, magenta, red)" }} title="Chọn màu tùy ý">
+              <input type="color" value={color} onChange={(e) => pick(e.target.value)} aria-label="Chọn màu tùy ý" className="absolute inset-0 size-full cursor-pointer opacity-0" />
+            </label>
+            <Input value={hex} maxLength={7} onChange={(e) => (setHex(e.target.value), HEX.test(e.target.value) && setColor(e.target.value.toLowerCase()))} onBlur={() => setHex(color)} aria-label="Mã màu hex" className="h-8 w-24 font-mono text-xs" />
+          </div>
         </div>
         <div className="grid grid-cols-6 gap-2" role="radiogroup" aria-label="Biểu tượng">
           {Object.entries(HABIT_ICONS).map(([k, I]) => (
-            <button key={k} role="radio" aria-checked={icon === k} aria-label={k} onClick={() => setIcon(k)} className={cn("grid h-10 place-items-center rounded-xl border transition-colors", icon === k ? "bg-muted" : "hover:bg-muted/60")} style={icon === k ? { borderColor: HABIT_COLORS[color], color: HABIT_COLORS[color] } : undefined}>
+            <button key={k} role="radio" aria-checked={icon === k} aria-label={k} onClick={() => setIcon(k)} className={cn("grid h-10 place-items-center rounded-xl border transition-colors", icon === k ? "bg-muted" : "hover:bg-muted/60")} style={icon === k ? { borderColor: color, color: color } : undefined}>
               <I className="size-5" />
             </button>
           ))}
@@ -50,7 +59,7 @@ function HabitForm({ h, onClose }: { h?: Habit; onClose: () => void }) {
           <p className="mb-1.5 text-xs text-muted-foreground">Lặp lại vào</p>
           <div className="grid grid-cols-7 gap-1.5">
             {WEEKDAYS.map((w, i) => (
-              <button key={w} aria-pressed={days[i] === "1"} onClick={() => setDays(days.slice(0, i) + (days[i] === "1" ? "0" : "1") + days.slice(i + 1))} className={cn("h-9 rounded-lg border text-sm transition-colors", days[i] === "1" ? "border-transparent text-white" : "text-muted-foreground hover:bg-muted/60")} style={days[i] === "1" ? { background: HABIT_COLORS[color] } : undefined}>
+              <button key={w} aria-pressed={days[i] === "1"} onClick={() => setDays(days.slice(0, i) + (days[i] === "1" ? "0" : "1") + days.slice(i + 1))} className={cn("h-9 rounded-lg border text-sm transition-colors", days[i] === "1" ? "border-transparent text-white" : "text-muted-foreground hover:bg-muted/60")} style={days[i] === "1" ? { background: color } : undefined}>
                 {w}
               </button>
             ))}
@@ -121,7 +130,7 @@ export function HistoryDialog({ open, onClose }: { open: boolean; onClose: () =>
                   const I = HABIT_ICONS[h.icon];
                   return (
                     <div key={c.id} className="flex items-center gap-3 rounded-xl bg-muted/50 px-3 py-2.5">
-                      <span className="grid size-8 place-items-center rounded-lg" style={{ background: `${HABIT_COLORS[h.color]}33`, color: HABIT_COLORS[h.color] }}>
+                      <span className="grid size-8 place-items-center rounded-lg" style={{ background: `${colorOf(h)}33`, color: colorOf(h) }}>
                         <I className="size-4" />
                       </span>
                       <span className="flex-1 truncate font-medium">{h.name}</span>

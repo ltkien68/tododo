@@ -21,3 +21,7 @@ export function streak(h: Habit, done: Set<string>, today: string) {
   }
   return n;
 }
+
+export const HEX = /^#[0-9a-fA-F]{6}$/;
+/** Colors are stored as #rrggbb; older rows hold a preset name. */
+export const colorOf = (h: { color: string }) => HABIT_COLORS[h.color] ?? h.color;
