@@ -1,7 +1,7 @@
 import { Apple, Bike, BookOpen, Brain, Coffee, Droplets, Dumbbell, Flame, Moon, Music, PenLine, Pill, type LucideIcon } from "lucide-react";
 import { addDays, dow } from "@/lib/date";
 
-export type Habit = { id: string; name: string; color: string; icon: string; days: string };
+export type Habit = { id: string; name: string; color: string; icon: string; days: string; pos: number };
 export type Check = { id: string; habitId: string; date: string; time: string };
 export type HabitData = { habits: Habit[]; checks: Check[] };
 

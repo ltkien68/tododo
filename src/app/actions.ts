@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { attachment, debt, habit, habitCheck, debtPayment, financeSetting, page, saving, savingEntry, subtask, task, txn } from "@/db/schema";
 import { getSession } from "@/lib/auth";
+import { todayISO } from "@/lib/date";
 import { normalizeUrl } from "@/lib/url";
 import { GROUPS, QUADS, REPEATS, type TaskPatch } from "@/lib/types";
 import { CATS, MAX_AMOUNT, type Debt, type Entry, type Payment, type Saving, type Txn } from "@/lib/finance";
@@ -251,19 +252,34 @@ export async function saveHabit(h: Habit) {
   const userId = await me();
   if (!(h.color in HABIT_COLORS) || !(h.icon in HABIT_ICONS) || !/^[01]{7}$/.test(h.days) || h.days === "0000000") throw new Error("Invalid habit");
   const v = { name: text(h.name, 100).trim() || "Thói quen", color: h.color, icon: h.icon, days: h.days };
-  await db.insert(habit).values({ ...v, id: id(h.id), userId }).onConflictDoUpdate({ target: habit.id, set: v, setWhere: eq(habit.userId, userId) });
+  const pos = Number.isInteger(h.pos) && h.pos >= 0 && h.pos < 100000 ? h.pos : 0;
+  await db.insert(habit).values({ ...v, position: pos, id: id(h.id), userId }).onConflictDoUpdate({ target: habit.id, set: v, setWhere: eq(habit.userId, userId) });
 }
 export async function deleteHabit(habitId: string) {
   const userId = await me();
   await db.delete(habit).where(and(eq(habit.id, id(habitId)), eq(habit.userId, userId)));
 }
+// Only today can be ticked or un-ticked, so history cannot be edited after the fact.
+const onlyToday = (d: string) => {
+  if (reqDate(d) !== todayISO()) throw new Error("Only today");
+  return d;
+};
+
+export async function reorderHabits(ids: string[]) {
+  const userId = await me();
+  if (!Array.isArray(ids) || ids.length > 500) throw new Error("Invalid order");
+  await Promise.all(ids.map((hid, i) => db.update(habit).set({ position: i }).where(and(eq(habit.id, id(hid)), eq(habit.userId, userId)))));
+}
+
 export async function checkHabit(c: Check) {
   const userId = await me();
+  onlyToday(c.date);
   const [h] = await db.select({ id: habit.id }).from(habit).where(and(eq(habit.id, id(c.habitId)), eq(habit.userId, userId)));
   if (!h) throw new Error("Not found");
   await db.insert(habitCheck).values({ id: id(c.id), userId, habitId: h.id, date: reqDate(c.date), time: nullable(c.time, TIME) ?? "00:00" }).onConflictDoNothing();
 }
 export async function uncheckHabit(habitId: string, day: string) {
   const userId = await me();
+  onlyToday(day);
   await db.delete(habitCheck).where(and(eq(habitCheck.habitId, id(habitId)), eq(habitCheck.date, reqDate(day)), eq(habitCheck.userId, userId)));
 }

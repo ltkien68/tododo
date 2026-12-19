@@ -65,7 +65,7 @@ function HabitForm({ h, onClose }: { h?: Habit; onClose: () => void }) {
         ) : (
           <span />
         )}
-        <Button disabled={days === "0000000"} onClick={() => (saveHabit({ id: h?.id ?? crypto.randomUUID(), name: name.trim() || "Thói quen", color, icon, days }), onClose())}>
+        <Button disabled={days === "0000000"} onClick={() => (saveHabit({ id: h?.id ?? crypto.randomUUID(), name: name.trim() || "Thói quen", color, icon, days, pos: h?.pos ?? 0 }), onClose())}>
           Lưu
         </Button>
       </DialogFooter>

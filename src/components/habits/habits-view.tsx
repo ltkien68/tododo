@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, History, Pencil, Plus } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, GripVertical, History, Pencil, Plus } from "lucide-react";
 import { HabitDialog, HistoryDialog } from "@/components/habits/dialogs";
 import { Button } from "@/components/ui/button";
+import { beginDrag } from "@/lib/drag";
 import { addDays, dayOf, dow, longDay, todayISO, weekStart, WEEKDAYS, yearOf } from "@/lib/date";
 import { HABIT_COLORS, HABIT_ICONS, scheduled, streak, type Habit } from "@/lib/habits";
 import { useHabits } from "@/lib/habits-store";
@@ -24,7 +25,7 @@ function Tile({ h }: { h: Habit }) {
 }
 
 export function HabitsView() {
-  const { habits, checks, toggle } = useHabits();
+  const { habits, checks, toggle, reorder } = useHabits();
   const today = todayISO();
   const [sel, setSel] = useState(today);
   const [mode, setMode] = useState<Mode>("tuan");
@@ -36,6 +37,37 @@ export function HabitsView() {
     return m;
   }, [checks]);
   const has = (h: Habit, d: string) => done.get(h.id)?.has(d) ?? false;
+  // Reorder: drag a card by its grip; the list re-sorts live and is saved on drop.
+  const [order, setOrder] = useState<string[] | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+  const orderRef = useRef<string[]>([]);
+  const shown = order ? order.flatMap((id) => habits.find((h) => h.id === id) ?? []) : habits;
+  const startDrag = (e: React.PointerEvent, id: string) =>
+    beginDrag(e, {
+      immediate: true,
+      onStart: () => {
+        orderRef.current = habits.map((h) => h.id);
+        setOrder(orderRef.current);
+        setDragId(id);
+      },
+      onMove: (_, y) => {
+        const cards = [...document.querySelectorAll<HTMLElement>("[data-habit]")];
+        const at = cards.findIndex((c) => y < c.getBoundingClientRect().bottom);
+        const to = at === -1 ? cards.length - 1 : at;
+        const cur = orderRef.current;
+        if (cur.indexOf(id) === to) return;
+        orderRef.current = cur.filter((x) => x !== id);
+        orderRef.current.splice(to, 0, id);
+        setOrder(orderRef.current);
+      },
+      onEnd: () => {
+        const ids = orderRef.current;
+        setOrder(null);
+        setDragId(null);
+        if (ids.some((x, i) => x !== habits[i]?.id)) reorder(ids);
+      },
+      onCancel: () => (setOrder(null), setDragId(null)),
+    });
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart(sel), i));
 
   return (
@@ -95,12 +127,17 @@ export function HabitsView() {
       <div className="mt-5 flex flex-col gap-3">
         {habits.length === 0 && <p className="py-12 text-center text-sm text-muted-foreground">Chưa có thói quen nào. Bấm &quot;Thêm&quot; để tạo thói quen đầu tiên.</p>}
         {mode === "tuan" &&
-          habits.map((h) => {
+          shown.map((h) => {
             const set = done.get(h.id) ?? new Set<string>();
-            const can = sel <= today && scheduled(h, sel);
+            const can = sel === today && scheduled(h, sel); // only today can be ticked
             return (
-              <section key={h.id} className="rounded-2xl border p-3.5" style={{ background: tint(h, "14"), borderColor: tint(h, "40") }}>
+              <section key={h.id} data-habit={h.id} className={cn("rounded-2xl border p-3.5", dragId === h.id && "shadow-lg ring-2 ring-foreground/30")} style={{ background: tint(h, "14"), borderColor: tint(h, "40") }}>
                 <div className="flex items-center gap-3">
+                  {habits.length > 1 && (
+                    <button onPointerDown={(e) => startDrag(e, h.id)} aria-label={`Kéo để đổi vị trí ${h.name}`} className="-ml-1.5 grid h-10 w-6 shrink-0 cursor-grab touch-none place-items-center rounded text-muted-foreground hover:text-foreground active:cursor-grabbing">
+                      <GripVertical className="size-4" />
+                    </button>
+                  )}
                   <Tile h={h} />
                   <button onClick={() => setEdit(h)} className="group min-w-0 flex-1 text-left" aria-label={`Sửa ${h.name}`}>
                     <h2 className="flex items-center gap-1.5 truncate font-semibold">
@@ -123,7 +160,7 @@ export function HabitsView() {
                 <div className="mt-3 grid grid-cols-7 gap-1.5">
                   {week.map((d) => {
                     const on = has(h, d);
-                    const ok = d <= today && scheduled(h, d);
+                    const ok = d === today && scheduled(h, d);
                     return (
                       <button
                         key={d}
@@ -131,7 +168,7 @@ export function HabitsView() {
                         disabled={!ok}
                         aria-label={`${h.name} ngày ${dayOf(d)}`}
                         aria-pressed={on}
-                        className={cn("flex h-14 flex-col items-center justify-center rounded-xl text-[11px] font-medium transition-colors", !scheduled(h, d) && "opacity-30", d === today && "border-2 border-dashed", d === sel && "ring-2 ring-foreground/30")}
+                        className={cn("flex h-14 flex-col items-center justify-center rounded-xl text-[11px] font-medium transition-colors", !scheduled(h, d) && "opacity-30", ok && "cursor-pointer", d === today && "border-2 border-dashed", d === sel && "ring-2 ring-foreground/30")}
                         style={{ background: on ? HABIT_COLORS[h.color] : tint(h, "26"), color: on ? "#fff" : HABIT_COLORS[h.color], borderColor: HABIT_COLORS[h.color] }}
                       >
                         {on ? <Check className="size-4" /> : null}
@@ -167,7 +204,7 @@ export function HabitsView() {
                         </span>
                         <button
                           onClick={() => toggle(h.id, d)}
-                          disabled={d > today}
+                          disabled={d !== today}
                           aria-pressed={on}
                           aria-label={`${on ? "Bỏ check" : "Check"} ${h.name}`}
                           className="grid size-8 place-items-center rounded-full border-2 transition-colors disabled:opacity-30"

@@ -12,6 +12,7 @@ type Ctx = {
   saveHabit: (h: Habit) => void;
   removeHabit: (id: string) => void;
   toggle: (habitId: string, date: string) => void;
+  reorder: (ids: string[]) => void;
 };
 
 const C = createContext<Ctx | null>(null);
@@ -27,8 +28,16 @@ export function HabitsProvider({ initial, children }: { initial: HabitData; chil
 
   const saveHabit = useCallback(
     (h: Habit) => {
-      setHabits((l) => (l.some((x) => x.id === h.id) ? l.map((x) => (x.id === h.id ? h : x)) : [...l, h]));
-      run(() => api.saveHabit(h));
+      const next = { ...h, pos: habits.find((x) => x.id === h.id)?.pos ?? Math.max(-1, ...habits.map((x) => x.pos)) + 1 };
+      setHabits((l) => (l.some((x) => x.id === h.id) ? l.map((x) => (x.id === h.id ? next : x)) : [...l, next]));
+      run(() => api.saveHabit(next));
+    },
+    [habits, run],
+  );
+  const reorder = useCallback(
+    (ids: string[]) => {
+      setHabits((l) => ids.map((id, pos) => ({ ...l.find((x) => x.id === id)!, pos })));
+      run(() => api.reorderHabits(ids));
     },
     [run],
   );
@@ -55,6 +64,6 @@ export function HabitsProvider({ initial, children }: { initial: HabitData; chil
     },
     [checks, run],
   );
-  const value = useMemo(() => ({ habits, checks, saveHabit, removeHabit, toggle }), [habits, checks, saveHabit, removeHabit, toggle]);
+  const value = useMemo(() => ({ habits, checks, saveHabit, removeHabit, toggle, reorder }), [habits, checks, saveHabit, removeHabit, toggle, reorder]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

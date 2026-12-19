@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { streak, type Habit } from "./habits";
 
-const h = (days: string): Habit => ({ id: "x", name: "", color: "orange", icon: "flame", days });
+const h = (days: string): Habit => ({ id: "x", name: "", color: "orange", icon: "flame", days, pos: 0 });
 // 2026-12-19 is a Saturday
 assert.equal(streak(h("1111111"), new Set(["2026-12-18", "2026-12-17"]), "2026-12-19"), 2); // today still open
 assert.equal(streak(h("1111111"), new Set(["2026-12-19", "2026-12-18"]), "2026-12-19"), 2);

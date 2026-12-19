@@ -1,4 +1,4 @@
-import { bigint, boolean, date, doublePrecision, index, jsonb, uniqueIndex, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, doublePrecision, index, integer, jsonb, uniqueIndex, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 /* Better Auth tables (names and columns are fixed by the library) */
 export const user = pgTable("user", {
@@ -166,6 +166,7 @@ export const habit = pgTable("habit", {
   color: text("color").notNull(),
   icon: text("icon").notNull(),
   days: text("days").notNull().default("1111111"), // Monday first, 1 = scheduled
+  position: integer("position").notNull().default(0), // card order
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
