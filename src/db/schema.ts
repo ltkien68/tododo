@@ -1,4 +1,4 @@
-import { boolean, date, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, date, index, jsonb, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 /* Better Auth tables (names and columns are fixed by the library) */
 export const user = pgTable("user", {
@@ -84,3 +84,16 @@ export const attachment = pgTable("attachment", {
   title: text("title").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+export const page = pgTable(
+  "page",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    parentId: uuid("parent_id").references((): AnyPgColumn => page.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default(""),
+    content: jsonb("content").notNull().default([]), // array of blocks, see src/lib/blocks.ts
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("page_user_idx").on(t.userId)],
+);

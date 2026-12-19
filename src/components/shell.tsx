@@ -6,16 +6,20 @@ import { TaskSheet } from "@/components/task-sheet";
 import type { User } from "@/components/account-menu";
 import { TasksProvider } from "@/lib/store";
 import type { Task } from "@/lib/types";
+import type { Page } from "@/lib/blocks";
+import { PagesProvider } from "@/lib/pages-store";
 
-export function Shell({ initial, user, children }: { initial: Task[]; user: User; children: React.ReactNode }) {
+export function Shell({ initial, pages, user, children }: { initial: Task[]; pages: Page[]; user: User; children: React.ReactNode }) {
   return (
     <TasksProvider initial={initial}>
+      <PagesProvider initial={pages}>
       <div className="grid h-dvh md:grid-cols-[256px_1fr]">
         <Sidebar user={user} />
         <main className="min-w-0 overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
       </div>
       <MobileTabs user={user} />
       <TaskSheet />
+      </PagesProvider>
     </TasksProvider>
   );
 }

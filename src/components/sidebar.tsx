@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookHeart, BookOpen, ChevronRight, ListTodo, NotebookPen, Repeat, Search, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import { BookHeart, BookOpen, ChevronRight, ListTodo, NotebookPen, Plus, Repeat, Search, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { AccountMenu, type User } from "@/components/account-menu";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { useStore } from "@/lib/store";
+import { usePages } from "@/lib/pages-store";
 import { cn } from "@/lib/utils";
 
 type Item = { href: string; label: string; color: string; match?: string };
@@ -38,6 +39,7 @@ export function Sidebar({ user }: { user: User }) {
   const pathname = usePathname();
   const router = useRouter();
   const { q, setQ } = useStore();
+  const { pages } = usePages();
   const [openMap, setOpenMap] = useState<Record<string, boolean>>({}); // explicit choices; sections without items start collapsed
 
   useEffect(() => {
@@ -72,7 +74,8 @@ export function Sidebar({ user }: { user: User }) {
       </div>
 
       <nav className="flex flex-col gap-1">
-        {SECTIONS.map((s) => {
+        {SECTIONS.map((sec) => {
+          const s: Sec = sec.key === "notes" ? { ...sec, items: pages.filter((p) => !p.parentId).map((p) => ({ href: `/ghi-chu/${p.id}`, label: p.title || "Chưa đặt tên", color: sec.soon })) } : sec;
           const open = openMap[s.key] ?? s.items.length > 0;
           return (
             <Collapsible key={s.key} open={open} onOpenChange={(o) => toggle(s.key, o)}>
@@ -96,7 +99,13 @@ export function Sidebar({ user }: { user: User }) {
                       </Link>
                     );
                   })}
-                  {s.items.length === 0 && (
+                  {s.key === "notes" && (
+                    <Link href="/ghi-chu" className={cn(row, "gap-3.5 pr-3 pl-4 text-muted-foreground hover:bg-muted hover:text-foreground", pathname === "/ghi-chu" && "bg-muted font-medium text-foreground")}>
+                      <Plus className="size-2.5 shrink-0" />
+                      Tất cả ghi chú
+                    </Link>
+                  )}
+                  {s.items.length === 0 && s.key !== "notes" && (
                     <div className={cn(row, "gap-3.5 pr-3 pl-4 text-muted-foreground opacity-60")} aria-disabled>
                       <i className="size-2.5 shrink-0 rounded-full" style={{ background: s.soon }} />
                       Sắp có

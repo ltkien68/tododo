@@ -2,10 +2,11 @@
 
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { attachment, subtask, task } from "@/db/schema";
+import { attachment, page, subtask, task } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { normalizeUrl } from "@/lib/url";
 import { GROUPS, REPEATS, type TaskPatch } from "@/lib/types";
+import { BLOCK_TYPES, type Block } from "@/lib/blocks";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -99,4 +100,53 @@ export async function addLink(taskId: string, linkId: string, rawUrl: string) {
 export async function deleteLink(linkId: string) {
   const userId = await me();
   await db.delete(attachment).where(and(eq(attachment.id, id(linkId)), eq(attachment.userId, userId)));
+}
+
+/* Notes. Content comes from the browser, so it is rebuilt field by field instead of stored as sent. */
+function cleanBlocks(v: unknown, depth = 0, budget = { n: 0 }): Block[] {
+  if (!Array.isArray(v) || depth > 6) throw new Error("Invalid blocks");
+  return v.map((raw) => {
+    if (++budget.n > 5000 || typeof raw !== "object" || raw === null) throw new Error("Invalid block");
+    const b = raw as Record<string, unknown>;
+    if (!BLOCK_TYPES.includes(b.type as Block["type"])) throw new Error("Invalid block type");
+    const out: Block = { id: id(b.id), type: b.type as Block["type"], text: text(b.text ?? "", 20000) };
+    if (out.type === "todo") out.checked = !!b.checked;
+    if (out.type === "toggle") {
+      out.open = !!b.open;
+      out.children = cleanBlocks(b.children ?? [], depth + 1, budget);
+    }
+    if (out.type === "table") {
+      const rows = b.rows;
+      if (!Array.isArray(rows) || rows.length > 200) throw new Error("Invalid table");
+      out.rows = rows.map((r) => {
+        if (!Array.isArray(r) || r.length > 30) throw new Error("Invalid table");
+        return r.map((c) => text(c, 2000));
+      });
+    }
+    if (out.type === "page") out.pageId = id(b.pageId);
+    return out;
+  });
+}
+
+export async function createPage(input: { id: string; parentId: string | null; title: string }) {
+  const userId = await me();
+  const parentId = input.parentId === null ? null : id(input.parentId);
+  if (parentId) {
+    const [p] = await db.select({ id: page.id }).from(page).where(and(eq(page.id, parentId), eq(page.userId, userId)));
+    if (!p) throw new Error("Not found");
+  }
+  await db.insert(page).values({ id: id(input.id), userId, parentId, title: text(input.title, 200), content: [{ id: crypto.randomUUID(), type: "p", text: "" }] });
+}
+
+export async function updatePage(pageId: string, patch: { title?: string; blocks?: unknown }) {
+  const userId = await me();
+  const set: Partial<typeof page.$inferInsert> = { updatedAt: new Date() };
+  if (patch.title !== undefined) set.title = text(patch.title, 200);
+  if (patch.blocks !== undefined) set.content = cleanBlocks(patch.blocks);
+  await db.update(page).set(set).where(and(eq(page.id, id(pageId)), eq(page.userId, userId)));
+}
+
+export async function deletePage(pageId: string) {
+  const userId = await me();
+  await db.delete(page).where(and(eq(page.id, id(pageId)), eq(page.userId, userId)));
 }
