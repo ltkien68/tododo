@@ -59,6 +59,7 @@ export const task = pgTable(
     startTime: text("start_time"), // "HH:MM"
     endTime: text("end_time"),
     groupKey: text("group_key"), // blue | red | yellow | green | purple
+    quad: text("quad"), // do | decide | delegate | drop, null = not sorted yet
     repeat: text("repeat").notNull().default("none"),
     spawned: boolean("spawned").notNull().default(false), // next occurrence already created
     doneAt: timestamp("done_at"),

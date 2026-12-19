@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlignLeft, CalendarDays, Clock, Link2, Plus, Repeat as RepeatIcon, Tag, Trash2, X } from "lucide-react";
+import { AlignLeft, CalendarDays, Clock, LayoutGrid, Link2, Plus, Repeat as RepeatIcon, Tag, Trash2, X } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { GroupDot } from "@/components/task-row";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { GROUPS, REPEATS, type GroupKey, type Repeat, type Task } from "@/lib/types";
+import { GROUPS, QUADS, REPEATS, type GroupKey, type Quad, type Repeat, type Task } from "@/lib/types";
 
 const groupItems = [
   { value: "none", label: <span className="text-muted-foreground">Không có</span> },
@@ -26,6 +26,7 @@ const groupItems = [
     ),
   })),
 ];
+const quadItems = [{ value: "none", label: <span className="text-muted-foreground">Chưa phân loại</span> }, ...(Object.entries(QUADS) as [Quad, (typeof QUADS)[Quad]][]).map(([value, q]) => ({ value, label: q.label }))];
 const repeatItems = (Object.entries(REPEATS) as [Repeat, string][]).map(([value, label]) => ({ value, label }));
 
 export function TaskSheet() {
@@ -118,6 +119,20 @@ function Body({ t }: { t: Task }) {
             </SelectTrigger>
             <SelectContent>
               {groupItems.map((i) => (
+                <SelectItem key={i.value} value={i.value}>
+                  {i.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Row>
+        <Row icon={LayoutGrid} label="Ma trận">
+          <Select items={quadItems} value={t.quad ?? "none"} onValueChange={(v) => patch(t.id, { quad: v === "none" ? null : (v as Quad) })}>
+            <SelectTrigger className={cn("h-10 w-full", quiet)}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {quadItems.map((i) => (
                 <SelectItem key={i.value} value={i.value}>
                   {i.label}
                 </SelectItem>

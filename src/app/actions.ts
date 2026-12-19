@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { attachment, page, subtask, task } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { normalizeUrl } from "@/lib/url";
-import { GROUPS, REPEATS, type TaskPatch } from "@/lib/types";
+import { GROUPS, QUADS, REPEATS, type TaskPatch } from "@/lib/types";
 import { BLOCK_TYPES, type Block } from "@/lib/blocks";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -41,6 +41,10 @@ function columns(p: TaskPatch) {
   if ("group" in p) {
     if (p.group !== null && !(p.group! in GROUPS)) throw new Error("Invalid group");
     o.groupKey = p.group;
+  }
+  if ("quad" in p) {
+    if (p.quad !== null && !(p.quad! in QUADS)) throw new Error("Invalid quadrant");
+    o.quad = p.quad;
   }
   if ("repeat" in p) {
     if (!(p.repeat! in REPEATS)) throw new Error("Invalid repeat");

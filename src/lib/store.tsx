@@ -76,6 +76,7 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
         start: null,
         end: null,
         group: null,
+        quad: null,
         repeat: "none",
         done: false,
         spawned: false,
@@ -84,7 +85,7 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
         ...init,
       };
       setTasks((ts) => [t, ...ts]);
-      run(() => api.createTask({ id: t.id, title: t.title, notes: t.notes, date: t.date, start: t.start, end: t.end, group: t.group, repeat: t.repeat }));
+      run(() => api.createTask({ id: t.id, title: t.title, notes: t.notes, date: t.date, start: t.start, end: t.end, group: t.group, quad: t.quad, repeat: t.repeat }));
       return t;
     },
     [run],
@@ -124,6 +125,7 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
           start: t.start,
           end: t.end,
           group: t.group,
+          quad: t.quad,
           repeat: t.repeat,
         });
       }

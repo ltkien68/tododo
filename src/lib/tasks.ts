@@ -19,6 +19,7 @@ export async function loadTasks(userId: string): Promise<Task[]> {
     start: t.startTime,
     end: t.endTime,
     group: t.groupKey as Task["group"],
+    quad: t.quad as Task["quad"],
     repeat: t.repeat as Task["repeat"],
     done: !!t.doneAt,
     spawned: t.spawned,

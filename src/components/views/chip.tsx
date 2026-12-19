@@ -80,7 +80,7 @@ export function Chip({ t, dnd, className }: { t: Task; dnd: ChipDnd; className?:
   );
 }
 
-export function DragGhost({ dnd }: { dnd: ChipDnd }) {
+export function DragGhost({ dnd }: { dnd: Pick<ChipDnd, "ghost"> }) {
   if (!dnd.ghost) return null;
   return (
     <div className="pointer-events-none fixed z-50 max-w-48 truncate rounded-md bg-popover px-2.5 py-1 text-xs font-medium shadow-lg ring-1 ring-foreground/15" style={{ left: dnd.ghost.x + 10, top: dnd.ghost.y + 10 }}>

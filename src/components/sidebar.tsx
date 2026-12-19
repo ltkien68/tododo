@@ -24,6 +24,7 @@ const SECTIONS: Sec[] = [
     items: [
       { href: "/hom-nay", label: "Hôm nay", color: "#007aff" },
       { href: "/lich", label: "Lịch", color: "#ff3b30", match: "/lich" },
+      { href: "/ma-tran", label: "Ma trận", color: "#34c759" },
     ],
   },
   { key: "habits", label: "Habits", icon: Repeat, soon: "#af52de", items: [] },
