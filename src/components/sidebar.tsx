@@ -106,10 +106,10 @@ export function Sidebar({ user }: { user: User }) {
                       <Link
                         key={i.href}
                         href={i.href}
-                        className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted hover:text-foreground", active && "bg-muted font-medium text-foreground")}
+                        className={cn(row, "min-w-0 gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted hover:text-foreground", active && "bg-muted font-medium text-foreground")}
                       >
                         <i className="size-2.5 shrink-0 rounded-full" style={{ background: i.color }} />
-                        {i.label}
+                        <span className="line-clamp-1 break-all">{i.label}</span>
                       </Link>
                     );
                   })}
