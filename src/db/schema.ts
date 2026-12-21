@@ -56,6 +56,7 @@ export const task = pgTable(
     title: text("title").notNull(),
     notes: text("notes").notNull().default(""),
     date: date("date", { mode: "string" }),
+    endDate: date("end_date", { mode: "string" }), // last day of a multi-day task, null = single day
     startTime: text("start_time"), // "HH:MM"
     endTime: text("end_time"),
     groupKey: text("group_key"), // blue | red | yellow | green | purple

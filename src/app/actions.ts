@@ -39,6 +39,7 @@ function columns(p: TaskPatch) {
   if ("title" in p) o.title = text(p.title, 200).trim() || "Không tên";
   if ("notes" in p) o.notes = text(p.notes, 10000);
   if ("date" in p) o.date = nullable(p.date, DATE);
+  if ("endDate" in p) o.endDate = nullable(p.endDate, DATE);
   if ("start" in p) o.startTime = nullable(p.start, TIME);
   if ("end" in p) o.endTime = nullable(p.end, TIME);
   if ("group" in p) {

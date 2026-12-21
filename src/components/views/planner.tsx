@@ -6,10 +6,10 @@ import { GroupDot } from "@/components/task-row";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { addDays, dayOf, monthOf, todayISO, weekStart, WEEKDAYS } from "@/lib/date";
+import { addDays, dayOf, daysBetween, daysInMonth, monthOf, todayISO, weekStart, WEEKDAYS } from "@/lib/date";
 import { beginDrag } from "@/lib/drag";
 import { useStore } from "@/lib/store";
-import type { Task } from "@/lib/types";
+import { onDay, type Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type Ghost = { t: Task; x: number; y: number };
@@ -23,6 +23,14 @@ export function PlannerView() {
   const today = todayISO();
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const unplanned = tasks.filter((t) => !t.date && !t.done);
+  // a week/month task is a multi-day task covering the whole visible week/month; it lives in its own zone instead of every day
+  const monthFirst = `${week.slice(0, 7)}-01`;
+  const monthLast = addDays(monthFirst, daysInMonth(monthFirst) - 1);
+  const end = (t: Task) => t.endDate ?? t.date ?? "";
+  const isMonth = (t: Task) => !!t.date && t.date <= monthFirst && end(t) >= monthLast;
+  const isWeek = (t: Task) => !!t.date && !isMonth(t) && t.date <= week && end(t) >= days[6];
+  const monthTasks = tasks.filter(isMonth);
+  const weekTasks = tasks.filter(isWeek);
 
   const target = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop]")?.dataset.drop ?? null;
   const drag = (e: React.PointerEvent, t: Task) =>
@@ -35,17 +43,19 @@ export function PlannerView() {
         setOver(null);
         if (!to) return;
         if (to === "none") {
-          if (t.date) patch(t.id, { date: null, start: null, end: null });
-        }
-        else if (to !== t.date) patch(t.id, { date: to });
+          if (t.date) patch(t.id, { date: null, endDate: null, start: null, end: null });
+        } else if (to === "week") patch(t.id, { date: week, endDate: days[6], start: null, end: null });
+        else if (to === "month") patch(t.id, { date: monthFirst, endDate: monthLast, start: null, end: null });
+        else if (isWeek(t) || isMonth(t)) patch(t.id, { date: to, endDate: null });
+        else if (to !== t.date) patch(t.id, { date: to }); // keeps the length of a multi-day task
       },
       onCancel: () => (setGhost(null), setOver(null)),
       onTap: () => setOpenId(t.id),
     });
 
-  const chip = (t: Task) => (
+  const chip = (t: Task, d?: string) => (
     <div key={t.id} onPointerDown={(e) => drag(e, t)} className={cn("flex cursor-grab touch-pan-y items-center gap-2 rounded-lg border bg-card px-2.5 py-2 text-sm select-none active:cursor-grabbing", ghost?.t.id === t.id && "opacity-40")}>
-      {t.date === today ? (
+      {d === today ? (
         <span onPointerDown={(e) => e.stopPropagation()}>
           <Checkbox checked={t.done} onCheckedChange={() => toggle(t.id)} aria-label="Đánh dấu xong" className="size-4 rounded" />
         </span>
@@ -54,6 +64,7 @@ export function PlannerView() {
       )}
       <span className={cn("min-w-0 flex-1 truncate", t.done && "text-muted-foreground line-through")}>{t.title}</span>
       {t.start && <span className="text-xs text-muted-foreground tabular-nums">{t.start}</span>}
+      {t.endDate && t.date && !isWeek(t) && !isMonth(t) && <span className="text-xs text-muted-foreground">{daysBetween(t.endDate, t.date) + 1} ngày</span>}
     </div>
   );
 
@@ -78,7 +89,7 @@ export function PlannerView() {
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Thêm task mới" enterKeyHint="done" autoComplete="off" className="h-11 rounded-xl pl-9" />
           </form>
           <div data-drop="none" className={cn("mt-3 flex min-h-32 flex-col gap-1.5 rounded-xl border border-dashed p-2 transition-colors", over === "none" && "border-foreground/50 bg-muted/60")}>
-            {unplanned.map(chip)}
+            {unplanned.map((t) => chip(t))}
             {unplanned.length === 0 && <p className="px-1 py-6 text-center text-sm text-muted-foreground">Không có task nào chưa lên lịch.</p>}
           </div>
         </section>
@@ -98,6 +109,19 @@ export function PlannerView() {
               </Button>
             </div>
           </div>
+          <div className="mb-2 grid gap-2 sm:grid-cols-2">
+            {(
+              [
+                ["week", "Cả tuần", weekTasks],
+                ["month", `Cả tháng ${monthOf(monthFirst)}`, monthTasks],
+              ] as const
+            ).map(([key, label, list]) => (
+              <div key={key} data-drop={key} className={cn("flex min-h-16 flex-col gap-1.5 rounded-xl border border-dashed p-2 transition-colors", over === key && "border-foreground/50 bg-muted/60")}>
+                <div className="px-1 text-sm font-medium">{label}</div>
+                {list.map((t) => chip(t))}
+              </div>
+            ))}
+          </div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
             {days.map((d, i) => (
               <div key={d} data-drop={d} className={cn("flex min-h-24 flex-col gap-1.5 rounded-xl border p-2 transition-colors", d === today && "border-primary/50", over === d && "border-foreground/50 bg-muted/60")}>
@@ -105,7 +129,7 @@ export function PlannerView() {
                   <span className={cn("font-medium", d === today && "text-primary")}>{WEEKDAYS[i]}</span>
                   <span className="text-muted-foreground">{dayOf(d)}/{monthOf(d)}</span>
                 </div>
-                {tasks.filter((t) => t.date === d).sort((a, b) => Number(a.done) - Number(b.done) || (a.start ?? "99").localeCompare(b.start ?? "99")).map(chip)}
+                {tasks.filter((t) => onDay(t, d) && !isWeek(t) && !isMonth(t)).sort((a, b) => Number(a.done) - Number(b.done) || (a.start ?? "99").localeCompare(b.start ?? "99")).map((t) => chip(t, d))}
               </div>
             ))}
           </div>

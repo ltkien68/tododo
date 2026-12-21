@@ -6,7 +6,7 @@ import { addDays, dayOf, dow, nowMinutes, parse, todayISO, weekStart, WEEKDAYS }
 import { beginDrag, clamp, layoutOverlaps } from "@/lib/drag";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import type { Task } from "@/lib/types";
+import { onDay, type Task } from "@/lib/types";
 
 const STEP = 30; // minutes per drag step
 const H0 = 0; // first visible hour
@@ -122,13 +122,13 @@ export function TimeGrid({ week }: { week: boolean }) {
           </div>
         </div>
 
-        {tasks.some((t) => t.date && cols.includes(t.date) && !t.start) && (
+        {tasks.some((t) => !t.start && cols.some((c) => onDay(t, c))) && (
           <div className={cn(wrap, "border-b")}>
             <div />
             <div className="grid" style={gridStyle}>
               {cols.map((d) => (
                 <div key={d} data-date={d} className={cn("flex flex-col gap-1 p-1 transition-colors", dnd.over === d && "bg-muted")}>
-                  {tasks.filter((t) => t.date === d && !t.start).map((t) => <Chip key={t.id} t={t} dnd={dnd} />)}
+                  {tasks.filter((t) => onDay(t, d) && !t.start).map((t) => <Chip key={t.id} t={t} dnd={dnd} />)}
                 </div>
               ))}
             </div>

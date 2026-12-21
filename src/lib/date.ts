@@ -15,6 +15,7 @@ export const parse = (s: string) => {
   const [y, m, d] = s.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d));
 };
+export const daysBetween = (a: string, b: string) => Math.round((parse(a).getTime() - parse(b).getTime()) / 864e5);
 export const iso = (d: Date) => d.toISOString().slice(0, 10);
 export const addDays = (s: string, n: number) => {
   const d = parse(s);

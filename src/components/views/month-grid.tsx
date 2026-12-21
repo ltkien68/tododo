@@ -1,5 +1,6 @@
 "use client";
 
+import { onDay } from "@/lib/types";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Chip, DragGhost, useChipDrag } from "@/components/views/chip";
 import { byTime } from "@/components/views/today";
@@ -83,7 +84,7 @@ export function MonthGrid({ zoom, setZoom }: { zoom: number; setZoom: (f: (z: nu
       >
         <div className="grid grid-cols-7">
           {days.map((d, i) => {
-            const ts = tasks.filter((t) => t.date === d).sort(byTime);
+            const ts = tasks.filter((t) => onDay(t, d)).sort(byTime);
             const shown = ts.length > cap ? ts.slice(0, cap - 1) : ts;
             return (
               <div

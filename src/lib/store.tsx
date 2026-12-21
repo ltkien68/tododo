@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import * as api from "@/app/actions";
-import { addDays, addMonths, parse, iso, todayISO } from "@/lib/date";
+import { addDays, addMonths, daysBetween, parse, iso, todayISO } from "@/lib/date";
 import { normalizeUrl } from "@/lib/url";
 import type { Task, TaskPatch } from "@/lib/types";
 
@@ -73,6 +73,7 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
         title: "",
         notes: "",
         date: null,
+        endDate: null,
         start: null,
         end: null,
         group: null,
@@ -85,14 +86,19 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
         ...init,
       };
       setTasks((ts) => [t, ...ts]);
-      run(() => api.createTask({ id: t.id, title: t.title, notes: t.notes, date: t.date, start: t.start, end: t.end, group: t.group, quad: t.quad, repeat: t.repeat }));
+      run(() => api.createTask({ id: t.id, title: t.title, notes: t.notes, date: t.date, endDate: t.endDate, start: t.start, end: t.end, group: t.group, quad: t.quad, repeat: t.repeat }));
       return t;
     },
     [run],
   );
 
   const patch = useCallback(
-    (id: string, p: TaskPatch) => {
+    (id: string, patchIn: TaskPatch) => {
+      let p = patchIn;
+      const cur = tasks.find((x) => x.id === id);
+      // moving the start day moves the end day too, so a multi-day task keeps its length
+      if ("date" in p && !("endDate" in p) && cur?.endDate) p = { ...p, endDate: p.date && cur.date ? addDays(p.date, daysBetween(cur.endDate, cur.date)) : null };
+      if (p.endDate && (p.date ?? cur?.date) && p.endDate <= (p.date ?? cur?.date)!) p = { ...p, endDate: null };
       set(id, (t) => ({ ...t, ...p }));
       const m = pending.current;
       const prev = m.get(id);
@@ -107,7 +113,7 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
         }, 400),
       });
     },
-    [run, set],
+    [run, set, tasks],
   );
 
   const toggle = useCallback(
@@ -122,6 +128,7 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
           title: t.title,
           notes: t.notes,
           date: nextDate(t.date, t.repeat),
+          endDate: t.endDate ? addDays(nextDate(t.date, t.repeat), daysBetween(t.endDate, t.date)) : null,
           start: t.start,
           end: t.end,
           group: t.group,

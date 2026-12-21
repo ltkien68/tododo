@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { TaskRow } from "@/components/task-row";
 import { addDays, longDay, todayISO } from "@/lib/date";
 import { useStore } from "@/lib/store";
-import type { Task } from "@/lib/types";
+import { onDay, type Task } from "@/lib/types";
 
 export const byTime = (a: Task, b: Task) => Number(a.done) - Number(b.done) || (a.start ?? "99").localeCompare(b.start ?? "99");
 
@@ -17,8 +17,8 @@ export function TodayView() {
   const today = todayISO();
   const [day, setDay] = useState(today);
   const isToday = day === today; // other days are read-only: tasks can only be ticked on the day itself
-  const late = isToday ? tasks.filter((t) => t.date && t.date < today && !t.done).sort(byTime) : [];
-  const todays = tasks.filter((t) => t.date === day).sort(byTime);
+  const late = isToday ? tasks.filter((t) => t.date && (t.endDate ?? t.date) < today && !t.done).sort(byTime) : [];
+  const todays = tasks.filter((t) => onDay(t, day)).sort(byTime);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 duration-200 animate-in fade-in slide-in-from-bottom-1 md:px-8 md:py-10">

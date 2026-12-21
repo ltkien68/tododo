@@ -105,6 +105,11 @@ function Body({ t }: { t: Task }) {
         <Row icon={CalendarDays} label="Ngày">
           <Input type="date" value={t.date ?? ""} onChange={(e) => patch(t.id, { date: e.target.value || null })} className={cn("h-10", quiet)} />
         </Row>
+        {t.date && (
+          <Row icon={CalendarDays} label="Đến ngày">
+            <Input type="date" min={t.date} value={t.endDate ?? ""} onChange={(e) => patch(t.id, { endDate: e.target.value || null })} className={cn("h-10", quiet)} />
+          </Row>
+        )}
         <Row icon={Clock} label="Giờ">
           <div className="flex items-center gap-1">
             <Input type="time" value={t.start ?? ""} onChange={(e) => patch(t.id, { start: e.target.value || null })} aria-label="Giờ bắt đầu" className={cn("h-10", quiet)} />
