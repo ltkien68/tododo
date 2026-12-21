@@ -74,6 +74,7 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
         notes: "",
         date: null,
         endDate: null,
+        progress: 0,
         start: null,
         end: null,
         group: null,
@@ -99,6 +100,9 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
       // moving the start day moves the end day too, so a multi-day task keeps its length
       if ("date" in p && !("endDate" in p) && cur?.endDate) p = { ...p, endDate: p.date && cur.date ? addDays(p.date, daysBetween(cur.endDate, cur.date)) : null };
       if (p.endDate && (p.date ?? cur?.date) && p.endDate <= (p.date ?? cur?.date)!) p = { ...p, endDate: null };
+      // progress and done stay in step: 100% is done, unticking a finished task resets it
+      if (p.progress !== undefined) p = { ...p, done: p.progress === 100 };
+      else if (p.done !== undefined) p = { ...p, progress: p.done ? 100 : cur?.progress === 100 ? 0 : (cur?.progress ?? 0) };
       set(id, (t) => ({ ...t, ...p }));
       const m = pending.current;
       const prev = m.get(id);

@@ -62,7 +62,14 @@ export function PlannerView() {
       ) : (
         <GroupDot group={t.group} />
       )}
-      <span className={cn("min-w-0 flex-1 truncate", t.done && "text-muted-foreground line-through")}>{t.title}</span>
+      <span className="min-w-0 flex-1">
+        <span className={cn("block truncate", t.done && "text-muted-foreground line-through")}>{t.title}</span>
+        {t.endDate && (
+          <span className="mt-1 block h-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={t.progress} aria-valuemin={0} aria-valuemax={100} aria-label="Tiến độ">
+            <span className="block h-full rounded-full bg-primary" style={{ width: `${t.progress}%` }} />
+          </span>
+        )}
+      </span>
       {t.start && <span className="text-xs text-muted-foreground tabular-nums">{t.start}</span>}
       {t.endDate && t.date && !isWeek(t) && !isMonth(t) && <span className="text-xs text-muted-foreground">{daysBetween(t.endDate, t.date) + 1} ngày</span>}
     </div>

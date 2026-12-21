@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { AlignLeft, CalendarDays, Clock, LayoutGrid, Link2, Plus, Repeat as RepeatIcon, Tag, Trash2, X } from "lucide-react";
+import { CircleGauge, AlignLeft, CalendarDays, Clock, LayoutGrid, Link2, Plus, Repeat as RepeatIcon, Tag, Trash2, X } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
@@ -108,6 +109,14 @@ function Body({ t }: { t: Task }) {
         {t.date && (
           <Row icon={CalendarDays} label="Đến ngày">
             <Input type="date" min={t.date} value={t.endDate ?? ""} onChange={(e) => patch(t.id, { endDate: e.target.value || null })} className={cn("h-10", quiet)} />
+          </Row>
+        )}
+        {t.endDate && (
+          <Row icon={CircleGauge} label="Tiến độ">
+            <div className="flex items-center gap-3 px-2">
+              <Slider value={[t.progress]} onValueChange={(v) => patch(t.id, { progress: Array.isArray(v) ? v[0] : v })} aria-label="Tiến độ" />
+              <span className="w-10 text-right text-sm tabular-nums">{t.progress}%</span>
+            </div>
           </Row>
         )}
         <Row icon={Clock} label="Giờ">

@@ -17,6 +17,7 @@ export async function loadTasks(userId: string): Promise<Task[]> {
     notes: t.notes,
     date: t.date,
     endDate: t.endDate,
+    progress: t.progress,
     start: t.startTime,
     end: t.endTime,
     group: t.groupKey as Task["group"],

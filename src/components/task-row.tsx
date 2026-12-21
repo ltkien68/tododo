@@ -1,6 +1,6 @@
 "use client";
 
-import { AlarmClock, ChevronRight, Clock, ListChecks, Paperclip, Repeat } from "lucide-react";
+import { AlarmClock, CircleGauge, ChevronRight, Clock, ListChecks, Paperclip, Repeat } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { dayOf, monthOf, todayISO } from "@/lib/date";
@@ -25,6 +25,12 @@ export function TaskMeta({ t, showDate }: { t: Task; showDate?: boolean }) {
         </span>
       )}
       {!late && showDate && t.date && <span>{dm(t.date)}</span>}
+      {t.endDate && (
+        <span>
+          <CircleGauge />
+          {t.progress}%
+        </span>
+      )}
       {t.start && (
         <span>
           <Clock />
