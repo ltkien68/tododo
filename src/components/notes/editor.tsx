@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { edit, flatten, hasText, isListType, listNumbers, MAX_INDENT, newBlock, type Block, type BlockType } from "@/lib/blocks";
 import { usePages } from "@/lib/pages-store";
 import { pasteBlocks } from "@/lib/paste";
+import { PageIcon } from "@/components/notes/page-icon";
 import { RichText, type Caret } from "@/components/notes/rich-text";
 import { TableBlock } from "@/components/notes/table-block";
 import { emptyTable } from "@/lib/table";
@@ -237,7 +238,7 @@ function Row({ b, number }: { b: Block; number?: number }) {
     const p = pages.find((x) => x.id === b.pageId);
     return p ? (
       <Link href={`/ghi-chu/${p.id}`} className="my-0.5 flex items-center gap-2 rounded-lg px-2 py-1.5 font-medium hover:bg-muted">
-        <FileText className="size-[18px] text-muted-foreground" />
+        <PageIcon icon={p.icon} className="size-[18px] shrink-0" />
         <span className="truncate">{p.title || "Chưa đặt tên"}</span>
       </Link>
     ) : (

@@ -96,6 +96,7 @@ export const page = pgTable(
     userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
     parentId: uuid("parent_id").references((): AnyPgColumn => page.id, { onDelete: "cascade" }),
     title: text("title").notNull().default(""),
+    icon: text("icon"), // lucide name with optional ":color", see src/lib/page-icon.ts
     content: jsonb("content").notNull().default([]), // array of blocks, see src/lib/blocks.ts
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

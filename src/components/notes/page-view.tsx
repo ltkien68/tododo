@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowLeft, FileText, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, SmilePlus, Trash2 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { BlockEditor } from "@/components/notes/editor";
+import { PageIcon } from "@/components/notes/page-icon";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { usePages } from "@/lib/pages-store";
+
+const IconPicker = dynamic(() => import("@/components/notes/icon-picker"), { ssr: false, loading: () => <p className="p-4 text-sm text-muted-foreground">Đang tải biểu tượng…</p> });
 
 export function NotesHome() {
   const { pages, create } = usePages();
@@ -25,7 +30,7 @@ export function NotesHome() {
       <div className="mt-6 flex flex-col gap-0.5">
         {top.map((p) => (
           <Link key={p.id} href={`/ghi-chu/${p.id}`} className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 hover:bg-muted">
-            <FileText className="size-[18px] text-muted-foreground" />
+            <PageIcon icon={p.icon} className="size-[18px] shrink-0" />
             <span className="truncate font-medium">{p.title || "Chưa đặt tên"}</span>
           </Link>
         ))}
@@ -36,7 +41,8 @@ export function NotesHome() {
 }
 
 export function PageView({ id }: { id: string }) {
-  const { pages, rename, setBlocks, remove } = usePages();
+  const { pages, rename, setBlocks, setIcon, remove } = usePages();
+  const [picking, setPicking] = useState(false);
   const router = useRouter();
   const [ask, setAsk] = useState(false);
   const p = pages.find((x) => x.id === id);
@@ -60,6 +66,26 @@ export function PageView({ id }: { id: string }) {
           <Trash2 />
         </Button>
       </div>
+      <Popover open={picking} onOpenChange={setPicking}>
+        {p.icon ? (
+          <PopoverTrigger aria-label="Đổi biểu tượng" className="mb-2 ml-1 grid size-20 place-items-center rounded-xl outline-none hover:bg-muted focus-visible:bg-muted">
+            <PageIcon icon={p.icon} className="size-16" />
+          </PopoverTrigger>
+        ) : (
+          <PopoverTrigger render={<Button variant="ghost" size="sm" className="mb-1 text-muted-foreground" />}>
+            <SmilePlus data-icon="inline-start" /> Thêm biểu tượng
+          </PopoverTrigger>
+        )}
+        <PopoverContent align="start" className="w-96 max-w-[calc(100vw-1rem)]">
+          <IconPicker
+            value={p.icon}
+            onPick={(icon) => {
+              setIcon(p.id, icon);
+              setPicking(false);
+            }}
+          />
+        </PopoverContent>
+      </Popover>
       <Textarea
         rows={1}
         value={p.title}

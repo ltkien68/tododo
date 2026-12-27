@@ -5,11 +5,14 @@ import { toast } from "sonner";
 import { createPage, deletePage, updatePage } from "@/app/actions";
 import type { Block, Page } from "@/lib/blocks";
 
+type Patch = { title?: string; icon?: string | null; blocks?: Block[] };
+
 type Ctx = {
   pages: Page[];
   create: (parentId: string | null) => Page;
   rename: (id: string, title: string) => void;
   setBlocks: (id: string, blocks: Block[]) => void;
+  setIcon: (id: string, icon: string | null) => void;
   remove: (id: string) => void;
 };
 
@@ -20,7 +23,7 @@ export function PagesProvider({ initial, children }: { initial: Page[]; children
   const [pages, setPages] = useState(initial);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const latest = useRef(new Map<string, { title?: string; blocks?: Block[] }>());
+  const latest = useRef(new Map<string, Patch>());
 
   // Server calls run one after another so a page is always created before it is saved.
   const run = useCallback((fn: () => Promise<unknown>) => {
@@ -28,7 +31,7 @@ export function PagesProvider({ initial, children }: { initial: Page[]; children
   }, []);
 
   const save = useCallback(
-    (id: string, patch: { title?: string; blocks?: Block[] }) => {
+    (id: string, patch: Patch) => {
       latest.current.set(id, { ...latest.current.get(id), ...patch });
       clearTimeout(timers.current.get(id));
       timers.current.set(
@@ -60,6 +63,10 @@ export function PagesProvider({ initial, children }: { initial: Page[]; children
     setPages((x) => x.map((p) => (p.id === id ? { ...p, blocks, updatedAt: new Date().toISOString() } : p)));
     save(id, { blocks });
   }, [save]);
+  const setIcon = useCallback((id: string, icon: string | null) => {
+    setPages((x) => x.map((p) => (p.id === id ? { ...p, icon, updatedAt: new Date().toISOString() } : p)));
+    save(id, { icon });
+  }, [save]);
   const remove = useCallback((id: string) => {
     // sub-pages go with their parent (the database cascades the same way)
     setPages((x) => {
@@ -78,6 +85,6 @@ export function PagesProvider({ initial, children }: { initial: Page[]; children
     run(() => deletePage(id));
   }, [run]);
 
-  const value = useMemo(() => ({ pages, create, rename, setBlocks, remove }), [pages, create, rename, setBlocks, remove]);
+  const value = useMemo(() => ({ pages, create, rename, setBlocks, setIcon, remove }), [pages, create, rename, setBlocks, setIcon, remove]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

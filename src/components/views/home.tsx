@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { BookHeart, BookOpen, ChevronRight, FileText, Plus, type LucideIcon } from "lucide-react";
+import { BookHeart, BookOpen, ChevronRight, Plus, type LucideIcon } from "lucide-react";
 import { Bar, BarChart, XAxis, YAxis } from "recharts";
 import { TaskRow } from "@/components/task-row";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +17,9 @@ import { useFinance } from "@/lib/finance-store";
 import { colorOf, HABIT_ICONS, scheduled, streak } from "@/lib/habits";
 import { useHabits } from "@/lib/habits-store";
 import { usePages } from "@/lib/pages-store";
+import { PageIcon } from "@/components/notes/page-icon";
+import { parseInline } from "@/lib/inline";
+import type { Block } from "@/lib/blocks";
 import { useStore } from "@/lib/store";
 import { tickedOn } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -161,6 +164,12 @@ function ago(iso: string) {
   return rtf.format(Math.round(min / 1440), "day");
 }
 
+// Block text is Markdown; the preview shows it without the markers.
+const preview = (blocks: Block[]) => {
+  const text = flatten(blocks).find((b) => b.text?.trim())?.text;
+  return text ? parseInline(text).map((n) => (n.type === "text" ? n.text : " ")).join("") : "Trang trống";
+};
+
 function Notes() {
   const { pages } = usePages();
   const recent = [...pages].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4);
@@ -169,10 +178,10 @@ function Notes() {
       {!recent.length && <p className={empty}>Chưa có ghi chú nào.</p>}
       {recent.map((p) => (
         <Link key={p.id} href={`/ghi-chu/${p.id}`} className="group flex min-h-15 items-center gap-3 border-b outline-none last:border-b-0 focus-visible:bg-muted/60">
-          <FileText className="size-[18px] shrink-0 text-muted-foreground" />
+          <PageIcon icon={p.icon} className="size-[18px] shrink-0" />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium group-hover:underline group-hover:underline-offset-3">{p.title || "Chưa đặt tên"}</span>
-            <span className="block truncate text-xs text-muted-foreground">{flatten(p.blocks).find((b) => b.text?.trim())?.text ?? "Trang trống"}</span>
+            <span className="block truncate text-xs text-muted-foreground">{preview(p.blocks)}</span>
           </span>
           <time dateTime={p.updatedAt} suppressHydrationWarning className="text-xs whitespace-nowrap text-muted-foreground">
             {ago(p.updatedAt)}

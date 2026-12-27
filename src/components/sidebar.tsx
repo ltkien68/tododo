@@ -10,9 +10,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Input } from "@/components/ui/input";
 import { useStore } from "@/lib/store";
 import { usePages } from "@/lib/pages-store";
+import { PageIcon } from "@/components/notes/page-icon";
 import { cn } from "@/lib/utils";
 
-export type Item = { href: string; label: string; color: string; match?: string };
+export type Item = { href: string; label: string; color: string; match?: string; icon?: string | null };
 export type Sec = { key: string; label: string; icon: LucideIcon; soon: string; items: Item[] };
 
 // Apple system colors for the dots
@@ -97,7 +98,7 @@ export function Sidebar({ user }: { user: User }) {
           Trang chủ
         </Link>
         {SECTIONS.map((sec) => {
-          const s: Sec = sec.key === "notes" ? { ...sec, items: pages.filter((p) => !p.parentId).map((p) => ({ href: `/ghi-chu/${p.id}`, label: p.title || "Chưa đặt tên", color: sec.soon })) } : sec;
+          const s: Sec = sec.key === "notes" ? { ...sec, items: pages.filter((p) => !p.parentId).map((p) => ({ href: `/ghi-chu/${p.id}`, label: p.title || "Chưa đặt tên", color: sec.soon, icon: p.icon })) } : sec;
           const open = openMap[s.key] ?? s.items.length > 0;
           return (
             <Collapsible key={s.key} open={open} onOpenChange={(o) => toggle(s.key, o)}>
@@ -116,7 +117,11 @@ export function Sidebar({ user }: { user: User }) {
                         href={i.href}
                         className={cn(row, "min-w-0 gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted hover:text-foreground", active && "bg-muted font-medium text-foreground")}
                       >
-                        <i className="size-2.5 shrink-0 rounded-full" style={{ background: i.color }} />
+                        {i.icon ? (
+                          <PageIcon icon={i.icon} className="-mx-[3px] size-4 shrink-0" />
+                        ) : (
+                          <i className="size-2.5 shrink-0 rounded-full" style={{ background: i.color }} />
+                        )}
                         <span className="line-clamp-1 break-all">{i.label}</span>
                       </Link>
                     );

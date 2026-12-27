@@ -10,6 +10,7 @@ import { GROUPS, QUADS, REPEATS, type TaskPatch } from "@/lib/types";
 import { CATS, MAX_AMOUNT, type Debt, type Entry, type Payment, type Saving, type Txn } from "@/lib/finance";
 import { HABIT_COLORS, HABIT_ICONS, HEX, type Check, type Habit } from "@/lib/habits";
 import { BLOCK_TYPES, isListType, MAX_INDENT, type Block } from "@/lib/blocks";
+import { ICON_VALUE } from "@/lib/page-icon";
 import { COL_TYPES, FILTER_OPS, LIMITS, OPTION_COLORS, type Column, type Filter, type Sort } from "@/lib/table";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -191,10 +192,11 @@ export async function createPage(input: { id: string; parentId: string | null; t
   await db.insert(page).values({ id: id(input.id), userId, parentId, title: text(input.title, 200), content: [{ id: crypto.randomUUID(), type: "p", text: "" }] });
 }
 
-export async function updatePage(pageId: string, patch: { title?: string; blocks?: unknown }) {
+export async function updatePage(pageId: string, patch: { title?: string; icon?: string | null; blocks?: unknown }) {
   const userId = await me();
   const set: Partial<typeof page.$inferInsert> = { updatedAt: new Date() };
   if (patch.title !== undefined) set.title = text(patch.title, 200);
+  if (patch.icon !== undefined) set.icon = nullable(patch.icon, ICON_VALUE);
   if (patch.blocks !== undefined) set.content = cleanBlocks(patch.blocks);
   await db.update(page).set(set).where(and(eq(page.id, id(pageId)), eq(page.userId, userId)));
 }
