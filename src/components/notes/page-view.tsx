@@ -2,42 +2,73 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ArrowLeft, Plus, SmilePlus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, ChevronRight, Plus, SmilePlus, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { BlockEditor } from "@/components/notes/editor";
 import { usePageDrag } from "@/components/notes/page-drag";
 import { PageIcon } from "@/components/notes/page-icon";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import type { Page } from "@/lib/blocks";
 import { usePages } from "@/lib/pages-store";
-import { cn } from "@/lib/utils";
+import { cn, COLLAPSE_SLIDE } from "@/lib/utils";
 
 const IconPicker = dynamic(() => import("@/components/notes/icon-picker"), { ssr: false, loading: () => <p className="p-4 text-sm text-muted-foreground">Đang tải biểu tượng…</p> });
 
 const INDENT_PX = 24;
 const ROW_PADDING_PX = 12;
+const COLLAPSED_KEY = "tododo.notes.collapsed";
+
+/** Which parent pages are folded up, remembered in this browser. */
+function useCollapsedPages() {
+  const [ids, setIds] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is only readable after mount
+      setIds(JSON.parse(localStorage.getItem(COLLAPSED_KEY) ?? "[]"));
+    } catch {}
+  }, []);
+
+  const setOpen = (id: string, open: boolean) => {
+    setIds((current) => {
+      const next = open ? current.filter((x) => x !== id) : [...current, id];
+      localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next));
+      return next;
+    });
+  };
+  return { isOpen: (id: string) => !ids.includes(id), setOpen };
+}
 
 /** A page and, indented under it, its sub-pages. */
-function PageRow({ page, depth }: { page: Page; depth: number }) {
+function PageRow({ page, depth, folding }: { page: Page; depth: number; folding: ReturnType<typeof useCollapsedPages> }) {
   const { pages } = usePages();
-  const { over, props } = usePageDrag(page.id);
+  // a page dropped on a folded parent unfolds it, so it does not seem to vanish
+  const { over, props } = usePageDrag(page.id, () => folding.setOpen(page.id, true));
+  const children = pages.filter((p) => p.parentId === page.id);
+  const open = folding.isOpen(page.id);
+  const title = page.title || "Chưa đặt tên";
+
   return (
-    <>
-      <Link
-        href={`/ghi-chu/${page.id}`}
-        {...props}
-        style={{ paddingLeft: ROW_PADDING_PX + depth * INDENT_PX }}
-        className={cn("flex items-center gap-2.5 rounded-lg py-2.5 pr-3 hover:bg-muted", over && "bg-muted ring-2 ring-ring")}
-      >
-        <PageIcon icon={page.icon} className="size-[18px] shrink-0" />
-        <span className="truncate font-medium">{page.title || "Chưa đặt tên"}</span>
-      </Link>
-      {pages.filter((p) => p.parentId === page.id).map((p) => <PageRow key={p.id} page={p} depth={depth + 1} />)}
-    </>
+    <Collapsible open={open} onOpenChange={(next) => folding.setOpen(page.id, next)}>
+      <div {...props} className={cn("flex items-center rounded-lg pr-1.5 hover:bg-muted", over && "bg-muted ring-2 ring-ring")}>
+        <Link href={`/ghi-chu/${page.id}`} style={{ paddingLeft: ROW_PADDING_PX + depth * INDENT_PX }} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-2.5 pr-3">
+          <PageIcon icon={page.icon} className="size-[18px] shrink-0" />
+          <span className="truncate font-medium">{title}</span>
+        </Link>
+        {children.length > 0 && (
+          <CollapsibleTrigger render={<Button variant="ghost" size="icon-sm" className="aria-expanded:bg-transparent aria-expanded:hover:bg-background" aria-label={`${open ? "Ẩn" : "Hiện"} trang con của ${title}`} />}>
+            <ChevronRight className={cn("text-muted-foreground transition-transform duration-200 ease-out", open && "rotate-90")} />
+          </CollapsibleTrigger>
+        )}
+      </div>
+      <CollapsibleContent className={COLLAPSE_SLIDE}>
+        {children.map((p) => <PageRow key={p.id} page={p} depth={depth + 1} folding={folding} />)}
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -45,23 +76,19 @@ export function NotesHome() {
   const { pages, create } = usePages();
   const router = useRouter();
   const top = pages.filter((p) => !p.parentId);
-  const topLevel = usePageDrag(null);
+  const topLevel = usePageDrag(null); // the heading takes a sub-page back to the top level
+  const folding = useCollapsedPages();
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 duration-200 animate-in fade-in md:px-8 md:py-10">
       <div className="flex items-start justify-between gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight">Ghi chú</h1>
+        <h1 {...topLevel.props} className={cn("flex-1 rounded-lg text-3xl font-semibold tracking-tight", topLevel.over && "bg-muted ring-2 ring-ring")}>Ghi chú</h1>
         <Button variant="outline" className="h-9 gap-1.5 px-3" onClick={() => router.push(`/ghi-chu/${create(null).id}`)}>
           <Plus /> Trang mới
         </Button>
       </div>
       <div className="mt-6 flex flex-col gap-0.5">
-        {top.map((p) => <PageRow key={p.id} page={p} depth={0} />)}
+        {top.map((p) => <PageRow key={p.id} page={p} depth={0} folding={folding} />)}
         {top.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Chưa có trang nào. Bấm &quot;Trang mới&quot; để bắt đầu viết.</p>}
-        {pages.length > top.length && (
-          <div {...topLevel.props} className={cn("mt-2 rounded-lg border border-dashed px-3 py-2.5 text-center text-sm text-muted-foreground", topLevel.over && "bg-muted text-foreground")}>
-            Thả trang con vào đây để đưa ra ngoài
-          </div>
-        )}
       </div>
     </div>
   );

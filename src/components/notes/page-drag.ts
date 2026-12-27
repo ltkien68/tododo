@@ -13,7 +13,7 @@ let draggedId: string | null = null;
  * Drag a page onto another to make it a sub-page.
  * `id` is null for the drop zone that moves a page back to the top level.
  */
-export function usePageDrag(id: string | null) {
+export function usePageDrag(id: string | null, onReceive?: () => void) {
   const { pages, move } = usePages();
   const [over, setOver] = useState(false);
 
@@ -37,6 +37,7 @@ export function usePageDrag(id: string | null) {
       if (!draggedId || !canMove(pages, draggedId, id)) return;
       e.preventDefault();
       move(draggedId, id);
+      onReceive?.();
       draggedId = null; // the source row may be gone before it can report the end of the drag
     },
   };

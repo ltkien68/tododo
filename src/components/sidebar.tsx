@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { useStore } from "@/lib/store";
 import { usePages } from "@/lib/pages-store";
 import { PageIcon } from "@/components/notes/page-icon";
-import { cn } from "@/lib/utils";
+import { cn, COLLAPSE_SLIDE } from "@/lib/utils";
 
 export type Item = { href: string; label: string; color: string; match?: string; icon?: string | null };
 export type Sec = { key: string; label: string; icon: LucideIcon; soon: string; items: Item[] };
@@ -122,7 +122,7 @@ export function Sidebar({ user }: { user: User }) {
                 {s.label}
                 <ChevronRight className={cn("ml-auto size-4 text-muted-foreground transition-transform duration-200 ease-out", open && "rotate-90")} />
               </CollapsibleTrigger>
-              <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-[280ms] ease-[cubic-bezier(0.65,0,0.35,1)] data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
+              <CollapsibleContent className={COLLAPSE_SLIDE}>
                 <div className="flex flex-col gap-0.5 pt-0.5 pb-1.5">
                   {s.items.map((i) => {
                     const active = i.match ? pathname.startsWith(i.match) : pathname === i.href;
