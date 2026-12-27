@@ -2,11 +2,12 @@
 
 import { useRef, useState } from "react";
 import {
-  AlignLeft, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, AtSign, Calendar, ChevronRight, CircleChevronDown, ExternalLink, Eye, EyeOff, GripVertical,
-  Hash, Link2, List, ListFilter, Loader, Phone, Plus, Search, SlidersHorizontal, SquareCheck, Trash2, X, type LucideIcon,
+  AlignLeft, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, AtSign, Calendar, ChevronRight, CircleChevronDown, ExternalLink, Eye, EyeOff, FileText, GripVertical,
+  Hash, Link2, List, ListFilter, Loader, PanelRightOpen, Phone, Plus, Search, SlidersHorizontal, SquareCheck, Trash2, X, type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { RowPanel } from "@/components/notes/row-panel";
 import { Chip, OptionsEditor } from "@/components/notes/table-options";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -195,7 +196,7 @@ function ValueCell({ col, value, label, onChange }: { col: Column; value: string
         aria-label={label}
         onBlur={(e) => e.target.value !== shown && onChange(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && e.currentTarget.blur()}
-        className={cn("h-9 w-full min-w-0 bg-transparent px-2 outline-none focus:bg-muted/50", col.type === "number" && "text-right tabular-nums")}
+        className={cn("h-9 w-full min-w-0 bg-transparent px-2 outline-none placeholder:text-muted-foreground focus:bg-muted/50", col.type === "number" && "text-right tabular-nums")}
       />
       {href && (
         <Button variant="ghost" size="icon-sm" nativeButton={false} aria-label={`Mở ${value}`} render={<a href={href} target="_blank" rel="noreferrer" />}>
@@ -226,7 +227,7 @@ function TypeGrid({ value, onPick }: { value?: ColType; onPick: (type: ColType) 
   );
 }
 
-function AddColumn({ disabled, onAdd }: { disabled: boolean; onAdd: (name: string, type: ColType) => void }) {
+function AddColumn({ disabled, label, onAdd }: { disabled: boolean; label?: string; onAdd: (name: string, type: ColType) => void }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
 
@@ -238,8 +239,8 @@ function AddColumn({ disabled, onAdd }: { disabled: boolean; onAdd: (name: strin
         if (next) setName("");
       }}
     >
-      <PopoverTrigger disabled={disabled} render={<Button variant="ghost" size="icon" aria-label="Thêm cột" />}>
-        <Plus />
+      <PopoverTrigger disabled={disabled} render={label ? <Button variant="ghost" size="sm" className="text-muted-foreground" /> : <Button variant="ghost" size="icon" aria-label="Thêm cột" />}>
+        <Plus data-icon={label ? "inline-start" : undefined} /> {label}
       </PopoverTrigger>
       <PopoverContent align="end" className={cn("w-96", POPUP)}>
         <Input autoFocus value={name} maxLength={200} onChange={(e) => setName(e.target.value)} placeholder="Nhập tên thuộc tính" aria-label="Tên thuộc tính" />
@@ -274,7 +275,7 @@ function ColumnHead({ table, at, onTable, onSort, onFilter, onDelete, onRemoveOp
       }}
     >
       <PopoverTrigger
-        draggable
+        draggable={at > 0}
         onDragStart={(e) => {
           // Firefox needs data to start a drag; a private type keeps it from being dropped into a text block.
           e.dataTransfer.setData("application/x-tododo-column", col.id);
@@ -300,10 +301,13 @@ function ColumnHead({ table, at, onTable, onSort, onFilter, onDelete, onRemoveOp
         ) : (
           <>
             <Input value={col.name} maxLength={200} onChange={(e) => onTable(renameColumn(table, col.id, e.target.value))} placeholder="Tên cột" aria-label="Tên cột" />
-            <Button variant="ghost" size="sm" className="justify-start" onClick={() => setPicking(true)}>
-              <Icon data-icon="inline-start" /> Loại: {TYPES[col.type].label}
-              <ChevronRight className="ml-auto" />
-            </Button>
+            {at === 0 && <p className="px-2 py-1 text-xs text-muted-foreground">Cột chính: tên của mỗi dòng, không xóa được.</p>}
+            {(at > 0 || col.type !== "text") && (
+              <Button variant="ghost" size="sm" className="justify-start" onClick={() => setPicking(true)}>
+                <Icon data-icon="inline-start" /> Loại: {TYPES[col.type].label}
+                <ChevronRight className="ml-auto" />
+              </Button>
+            )}
             {col.options && (col.type === "select" || col.type === "multi" || col.type === "status") && (
               <OptionsEditor
                 col={col}
@@ -315,10 +319,10 @@ function ColumnHead({ table, at, onTable, onSort, onFilter, onDelete, onRemoveOp
             {item("Sắp xếp tăng dần", ArrowUp, () => onSort({ col: col.id, dir: "asc" }))}
             {item("Sắp xếp giảm dần", ArrowDown, () => onSort({ col: col.id, dir: "desc" }))}
             {item("Lọc theo cột này", ListFilter, onFilter)}
-            {item("Chuyển sang trái", ArrowLeft, () => onTable(moveColumn(table, at, at - 1)), at === 0)}
-            {item("Chuyển sang phải", ArrowRight, () => onTable(moveColumn(table, at, at + 1)), at === table.cols.length - 1)}
             {at > 0 && (
               <>
+                {item("Chuyển sang trái", ArrowLeft, () => onTable(moveColumn(table, at, at - 1)), at === 1)}
+                {item("Chuyển sang phải", ArrowRight, () => onTable(moveColumn(table, at, at + 1)), at === table.cols.length - 1)}
                 {item("Ẩn trong bảng", EyeOff, () => onTable(setHidden(table, col.id, true)))}
                 {item("Xóa cột", Trash2, onDelete)}
               </>
@@ -349,20 +353,20 @@ function Properties({ table, onTable }: { table: TableData; onTable: (t: TableDa
           return (
             <div
               key={c.id}
-              draggable
+              draggable={i > 0}
               onDragStart={(e) => {
                 e.dataTransfer.setData("text/plain", c.name); // Firefox needs data to start a drag
                 setDragged(i);
               }}
-              onDragOver={(e) => dragged !== null && e.preventDefault()}
+              onDragOver={(e) => dragged !== null && i > 0 && e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
                 if (dragged !== null) onTable(moveColumn(table, dragged, i));
               }}
               onDragEnd={() => setDragged(null)}
-              className={cn("flex h-8 cursor-grab items-center gap-2 rounded-md px-1 hover:bg-muted", dragged === i && "opacity-50")}
+              className={cn("flex h-8 items-center gap-2 rounded-md px-1", i > 0 && "cursor-grab hover:bg-muted", dragged === i && "opacity-50")}
             >
-              <GripVertical className="size-3.5 text-muted-foreground" />
+              <GripVertical className={cn("size-3.5 text-muted-foreground", i === 0 && "invisible")} />
               <Icon className="size-3.5 text-muted-foreground" />
               <span className={cn("flex-1 truncate", c.hidden && "text-muted-foreground")}>{colLabel(c)}</span>
               {i > 0 && (
@@ -389,6 +393,7 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
 
   const shownCols = cols.map((c, at) => ({ c, at })).filter(({ c }) => !c.hidden);
   const shownRows = visibleRows(table, filters, sort, query ?? "");
+  const [openRow, setOpenRow] = useState<number | null>(null);
   const [moving, setMoving] = useState<{ from: number; over: number | null } | null>(null);
   const [resizing, setResizing] = useState<{ id: string; width: number } | null>(null);
   const widthOf = (col: Column, at: number) => (resizing?.id === col.id ? resizing.width : columnWidth(col, at));
@@ -413,6 +418,18 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
     save(next);
     if (!visibleRows(next, filters).includes(rows.length)) toast("Dòng mới đang bị bộ lọc ẩn");
   };
+
+  const cellField = (ri: number, c: Column, at: number) => {
+    const label = `${colLabel(c)}, dòng ${ri + 1}`;
+    const value = rows[ri][at] ?? "";
+    return c.options && (c.type === "select" || c.type === "multi" || c.type === "status") ? (
+      <OptionCell col={c} value={value} label={label} onChange={(v) => save(setCell(cellValues(v).reduce((t, name) => addOption(t, c.id, name), table), ri, at, v))} onTable={(fn) => save(fn(table))} />
+    ) : (
+      <ValueCell col={c} value={value} label={label} onChange={(v) => save(setCell(table, ri, at, v))} />
+    );
+  };
+
+  const addProperty = (name: string, type: ColType) => save(addColumn(table, newColumn(name, type)));
 
   return (
     <div className="group/table my-2 flex flex-col gap-1">
@@ -506,7 +523,7 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
                     moving?.over === at && moving.from !== at && (at < moving.from ? "bg-muted shadow-[inset_2px_0_0_var(--ring)]" : "bg-muted shadow-[inset_-2px_0_0_var(--ring)]"),
                   )}
                   onDragOver={(e) => {
-                    if (!moving) return;
+                    if (!moving || at === 0) return;
                     e.preventDefault();
                     if (moving.over !== at) setMoving({ ...moving, over: at });
                   }}
@@ -541,26 +558,35 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
                 </TableHead>
               ))}
               <TableHead className="h-9 p-0">
-                <AddColumn disabled={cols.length >= LIMITS.cols} onAdd={(name, type) => save(addColumn(table, newColumn(name, type)))} />
+                <AddColumn disabled={cols.length >= LIMITS.cols} onAdd={addProperty} />
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {shownRows.map((ri) => (
               <TableRow key={ri} className="group/row hover:bg-transparent">
-                {shownCols.map(({ c, at }) => {
-                  const label = `${colLabel(c)}, dòng ${ri + 1}`;
-                  const value = rows[ri][at] ?? "";
-                  return (
-                    <TableCell key={c.id} className="overflow-hidden border-r p-0 whitespace-normal">
-                      {c.options && (c.type === "select" || c.type === "multi" || c.type === "status") ? (
-                        <OptionCell col={c} value={value} label={label} onChange={(v) => save(setCell(cellValues(v).reduce((t, name) => addOption(t, c.id, name), table), ri, at, v))} onTable={(fn) => save(fn(table))} />
-                      ) : (
-                        <ValueCell col={c} value={value} label={label} onChange={(v) => save(setCell(table, ri, at, v))} />
-                      )}
-                    </TableCell>
-                  );
-                })}
+                {shownCols.map(({ c, at }) => (
+                  <TableCell key={c.id} className="overflow-hidden border-r p-0 whitespace-normal">
+                    {at === 0 ? (
+                      <div className="flex items-center font-medium">
+                        <FileText aria-hidden className="ml-2 size-4 shrink-0 text-muted-foreground" />
+                        <div className="min-w-0 flex-1">{cellField(ri, c, at)}</div>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`Mở dòng ${ri + 1}`}
+                          title="Mở"
+                          className="mr-0.5 pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 focus-visible:opacity-100"
+                          onClick={() => setOpenRow(ri)}
+                        >
+                          <PanelRightOpen />
+                        </Button>
+                      </div>
+                    ) : (
+                      cellField(ri, c, at)
+                    )}
+                  </TableCell>
+                ))}
                 <TableCell className="p-0 pl-0.5">
                   <Button
                     variant="ghost"
@@ -582,6 +608,18 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
         </Table>
         {shownRows.length === 0 && <p className="border-t px-2 py-3 text-sm text-muted-foreground">{rows.length ? "Không có dòng nào khớp bộ lọc hoặc từ khóa" : "Chưa có dòng nào"}</p>}
       </div>
+
+      <RowPanel
+        open={openRow !== null && !!rows[openRow]}
+        onClose={() => setOpenRow(null)}
+        title={openRow !== null && rows[openRow] && cellField(openRow, cols[0], 0)}
+        properties={
+          openRow !== null && rows[openRow]
+            ? cols.slice(1).map((c, i) => ({ id: c.id, name: colLabel(c), icon: TYPES[c.type].icon, field: cellField(openRow, c, i + 1) }))
+            : []
+        }
+        addProperty={<AddColumn label="Thêm thuộc tính" disabled={cols.length >= LIMITS.cols} onAdd={addProperty} />}
+      />
 
       <AlertDialog open={!!confirm} onOpenChange={(open) => !open && setConfirm(null)}>
         <AlertDialogContent>

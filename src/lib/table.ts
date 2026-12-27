@@ -78,15 +78,14 @@ export const removeColumn = (t: TableData, id: string): TableData => {
 };
 
 export function moveColumn(t: TableData, from: number, to: number): TableData {
-  if (from === to || from < 0 || to < 0 || from >= t.cols.length || to >= t.cols.length) return t;
+  // The first column is the main one: it names each row and stays put.
+  if (from === to || from < 1 || to < 1 || from >= t.cols.length || to >= t.cols.length) return t;
   const move = <T>(list: T[]) => {
     const next = [...list];
     next.splice(to, 0, ...next.splice(from, 1));
     return next;
   };
-  // Whatever lands first names the row, and that column is never hidden.
-  const [first, ...rest] = move(t.cols);
-  return { cols: [first.hidden ? { ...first, hidden: false } : first, ...rest], rows: t.rows.map(move) };
+  return { cols: move(t.cols), rows: t.rows.map(move) };
 }
 
 /** Cells are left as they are, so switching the type back loses nothing. */

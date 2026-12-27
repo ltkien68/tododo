@@ -1,6 +1,6 @@
 // run: npx tsx src/lib/table.test.ts
 import assert from "node:assert/strict";
-import { changeType, moveColumn, removeColumn, removeOption, toTable, visibleRows, clampWidth, LIMITS, setHidden, setWidth, isHexColor, setOptionColor, textOn } from "./table";
+import { changeType, moveColumn, removeColumn, removeOption, toTable, visibleRows, clampWidth, LIMITS, setWidth, isHexColor, setOptionColor, textOn } from "./table";
 
 // old tables: first row becomes the column names
 const old = toTable({ rows: [["Tên", "Điểm"], ["b", "10"], ["a", "9"], ["c", ""]] });
@@ -22,10 +22,10 @@ assert.deepEqual(removeOption(multi, "c1", "b").rows, [["x", "a"], ["y", ""]]);
 assert.deepEqual(removeColumn(old, "c1").rows, [["b"], ["a"], ["c"]]);
 const three = toTable({ rows: [["a", "b", "c"], ["1", "2", "3"]] });
 assert.deepEqual(moveColumn(three, 2, 1).rows, [["1", "3", "2"]]);
-assert.deepEqual(moveColumn(three, 0, 2).rows, [["2", "3", "1"]]);
+assert.equal(moveColumn(three, 0, 2), three); // the main column stays first
+assert.equal(moveColumn(three, 2, 0), three);
 assert.equal(moveColumn(three, 1, 1), three);
 assert.equal(moveColumn(three, 0, 3), three);
-assert.equal(moveColumn(setHidden(three, "c1", true), 0, 2).cols[0].hidden, false);
 const wide = setWidth(old, "c1", 250.6);
 assert.equal(wide.cols[1].width, 251);
 assert.equal(setWidth(old, "c1", 5).cols[1].width, LIMITS.minWidth);
