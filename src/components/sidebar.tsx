@@ -106,7 +106,7 @@ export function Sidebar({ user }: { user: User }) {
         />
       </div>
 
-      <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 [scrollbar-width:thin] *:shrink-0">
+      <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 *:shrink-0">
         <Link href="/" className={cn(row, "shrink-0 gap-2.5 px-3 font-medium hover:bg-muted", pathname === "/" && "bg-muted")}>
           <House className="size-[18px] text-muted-foreground" />
           Trang chủ
