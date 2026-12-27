@@ -1,14 +1,16 @@
 "use client";
 
+import type { Editor } from "@tiptap/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { ChevronRight, Code2, FileText, Heading1, Heading2, Heading3, List, ListChecks, Pilcrow, Plus, Table2, ToggleRight, X, type LucideIcon } from "lucide-react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { ChevronRight, Code2, FileText, Heading1, Heading2, Heading3, List, ListChecks, ListOrdered, Pilcrow, Plus, Table2, ToggleRight, X, type LucideIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { edit, flatten, hasText, newBlock, type Block, type BlockType } from "@/lib/blocks";
+import { edit, flatten, hasText, isListType, listNumbers, MAX_INDENT, newBlock, type Block, type BlockType } from "@/lib/blocks";
 import { usePages } from "@/lib/pages-store";
 import { pasteBlocks } from "@/lib/paste";
+import { RichText, type Caret } from "@/components/notes/rich-text";
 import { TableBlock } from "@/components/notes/table-block";
 import { emptyTable } from "@/lib/table";
 import { cn } from "@/lib/utils";
@@ -20,6 +22,7 @@ const COMMANDS: Cmd[] = [
   { type: "h2", label: "Tiêu đề 2", hint: "Tiêu đề vừa", icon: Heading2, keys: "tieu de h2 heading" },
   { type: "h3", label: "Tiêu đề 3", hint: "Tiêu đề nhỏ", icon: Heading3, keys: "tieu de h3 heading" },
   { type: "bullet", label: "Danh sách chấm", hint: "Danh sách đơn giản", icon: List, keys: "danh sach cham bullet" },
+  { type: "number", label: "Danh sách số", hint: "Danh sách đánh số", icon: ListOrdered, keys: "danh sach so number" },
   { type: "todo", label: "Việc cần làm", hint: "Danh sách có ô tick", icon: ListChecks, keys: "viec can lam todo checkbox" },
   { type: "toggle", label: "Toggle", hint: "Nội dung thu gọn được", icon: ToggleRight, keys: "toggle thu gon" },
   { type: "table", label: "Bảng", hint: "Bảng nhiều hàng, nhiều cột", icon: Table2, keys: "bang table" },
@@ -34,17 +37,26 @@ const textClass: Partial<Record<BlockType, string>> = {
   h3: "text-xl md:text-xl font-semibold",
   code: "rounded-lg bg-muted px-3 py-2 font-mono text-[13px] md:text-[13px] leading-relaxed",
 };
-const placeholder: Partial<Record<BlockType, string>> = { h1: "Tiêu đề 1", h2: "Tiêu đề 2", h3: "Tiêu đề 3", bullet: "Mục danh sách", todo: "Việc cần làm", toggle: "Toggle", code: "Mã code" };
+const placeholder: Partial<Record<BlockType, string>> = { h1: "Tiêu đề 1", h2: "Tiêu đề 2", h3: "Tiêu đề 3", bullet: "Mục danh sách", number: "Mục danh sách", todo: "Việc cần làm", toggle: "Toggle", code: "Mã code" };
 
 // Block to focus once it has mounted (newly created blocks are not in the DOM yet).
 let pendingFocus: string | null = null;
+// The second half of a split block takes the caret at its start, where the split happened.
+let caretAtStart: string | null = null;
 const focusBlock = (id: string) => {
-  const el = document.getElementById(`blk-${id}`) as HTMLTextAreaElement | null;
-  if (el) {
+  const el = document.getElementById(`blk-${id}`) as (HTMLElement & { editor?: Editor }) | null;
+  if (el instanceof HTMLTextAreaElement) {
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
+  } else if (el?.editor) {
+    el.editor.view.focus();
+    el.editor.commands.setTextSelection(id === caretAtStart ? 0 : el.editor.state.doc.content.size);
+    caretAtStart = null;
   } else pendingFocus = id;
 };
+
+// Markdown typed at the start of a paragraph turns it into that block, as in Notion.
+const SHORTCUTS: Record<string, BlockType> = { "-": "bullet", "*": "bullet", "1.": "number", "[]": "todo", "#": "h1", "##": "h2", "###": "h3" };
 
 type Env = { root: Block[]; set: (b: Block[]) => void; pageId: string };
 const E = createContext<Env>(null!);
@@ -83,28 +95,29 @@ export function BlockEditor({ pageId, blocks, onChange }: { pageId: string; bloc
 }
 
 function List_({ blocks }: { blocks: Block[] }) {
+  const numbers = listNumbers(blocks);
   return (
-    <div className="flex flex-col gap-0.5">
-      {blocks.map((b) => (
-        <Row key={b.id} b={b} />
+    <div className="flex flex-col gap-0.5 text-foreground/90">
+      {blocks.map((b, i) => (
+        <Row key={b.id} b={b} number={numbers[i]} />
       ))}
     </div>
   );
 }
 
-function Row({ b }: { b: Block }) {
+function Row({ b, number }: { b: Block; number?: number }) {
   const { update, swap, root, pageId } = useEnv();
   const { create, pages } = usePages();
   const router = useRouter();
-  const ref = useRef<HTMLTextAreaElement>(null);
   const [sel, setSel] = useState(0);
 
-  useEffect(() => {
-    if (pendingFocus === b.id && ref.current) {
+  const focusIfPending = () => {
+    if (pendingFocus === b.id) {
       pendingFocus = null;
       focusBlock(b.id);
     }
-  });
+  };
+  useEffect(focusIfPending);
 
   const menu = b.type !== "code" && hasText(b) && b.text.startsWith("/") && !b.text.includes(" \n") ? b.text.slice(1) : null;
   const items = menu === null ? [] : COMMANDS.filter((c) => (plain(c.label) + " " + c.keys).includes(plain(menu)));
@@ -129,8 +142,7 @@ function Row({ b }: { b: Block }) {
   const flat = flatten(root).filter(hasText);
   const idx = flat.findIndex((x) => x.id === b.id);
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    const el = e.currentTarget;
+  const onKeyDown = (e: KeyboardEvent, caret: Caret) => {
     if (items.length) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -148,23 +160,29 @@ function Row({ b }: { b: Block }) {
         return;
       }
     }
-    if (e.nativeEvent.isComposing) return; // Vietnamese IME composition
-    if (e.key === "Enter" && !e.shiftKey && (b.type !== "code" || e.ctrlKey || e.metaKey)) {
+    const list = isListType(b.type);
+    const indent = list ? (b.indent ?? 0) : 0;
+    if (e.key === "Tab" && list) {
       e.preventDefault();
-      const empty = b.text === "";
-      if (empty && (b.type === "bullet" || b.type === "todo")) return update(b.id, { type: "p" });
-      const at = el.selectionStart;
-      const rest = b.text.slice(at);
-      const keep = b.type === "bullet" || b.type === "todo" ? b.type : "p";
+      update(b.id, { indent: Math.max(0, Math.min(MAX_INDENT, indent + (e.shiftKey ? -1 : 1))) });
+    } else if (e.key === "Enter" && !e.shiftKey && (b.type !== "code" || e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      if (list && !b.text) return update(b.id, indent ? { indent: indent - 1 } : { type: "p" });
+      const [head, rest] = caret.split();
       if (b.type === "toggle" && b.open) {
-        const kid = { ...newBlock("p", rest) };
-        swap(b.id, [{ ...b, text: b.text.slice(0, at), children: [kid, ...(b.children ?? [])] }], 0);
-        pendingFocus = kid.id;
+        const kid = newBlock("p", rest);
+        swap(b.id, [{ ...b, text: head, children: [kid, ...(b.children ?? [])] }], 0);
+        pendingFocus = caretAtStart = kid.id;
         return;
       }
-      swap(b.id, [{ ...b, text: b.text.slice(0, at) }, newBlock(keep, rest)], 1);
-    } else if (e.key === "Backspace" && el.selectionStart === 0 && el.selectionEnd === 0) {
-      if (b.type !== "p") {
+      const next = list ? { ...newBlock(b.type, rest), indent } : newBlock("p", rest);
+      caretAtStart = next.id;
+      swap(b.id, [{ ...b, text: head }, next], 1);
+    } else if (e.key === "Backspace" && caret.atStart) {
+      if (indent) {
+        e.preventDefault();
+        update(b.id, { indent: indent - 1 });
+      } else if (b.type !== "p") {
         e.preventDefault();
         update(b.id, { type: "p" });
       } else if (b.text === "" && flat.length > 1 && idx > 0) {
@@ -172,28 +190,45 @@ function Row({ b }: { b: Block }) {
         swap(b.id, [], 0);
         focusBlock(flat[idx - 1].id);
       }
-    } else if (e.key === "ArrowUp" && !e.shiftKey && !el.value.slice(0, el.selectionStart).includes("\n") && idx > 0) {
+    } else if (e.key === "ArrowUp" && !e.shiftKey && caret.onFirstLine && idx > 0) {
       e.preventDefault();
       focusBlock(flat[idx - 1].id);
-    } else if (e.key === "ArrowDown" && !e.shiftKey && !el.value.slice(el.selectionEnd).includes("\n") && idx < flat.length - 1) {
+    } else if (e.key === "ArrowDown" && !e.shiftKey && caret.onLastLine && idx < flat.length - 1) {
       e.preventDefault();
       focusBlock(flat[idx + 1].id);
     }
   };
 
-  const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    if (b.type === "code") return;
-    const pasted = pasteBlocks(e.clipboardData);
-    if (!pasted) return;
-    e.preventDefault();
-    const el = e.currentTarget;
-    const head = b.text.slice(0, el.selectionStart);
-    const tail = b.text.slice(el.selectionEnd);
+  const onPaste = (data: DataTransfer, caret: Caret) => {
+    const pasted = pasteBlocks(data);
+    if (!pasted) return false;
+    const [head, tail] = caret.split();
     // A toggle stays even with an empty title, otherwise its children would be lost.
     const next = head || b.type === "toggle" ? [{ ...b, text: head }, ...pasted] : pasted;
     // The caret needs a text block to land in.
     if (tail || !hasText(pasted[pasted.length - 1])) next.push(newBlock("p", tail));
     swap(b.id, next);
+    return true;
+  };
+
+  const onText = (text: string) => {
+    setSel(0);
+    const shortcut = b.type === "p" && text.endsWith(" ") ? SHORTCUTS[text.slice(0, -1).replaceAll("\\", "")] : undefined;
+    if (shortcut) swap(b.id, [newBlock(shortcut)], 0); // new id: the typed marker cannot linger
+    else update(b.id, { text });
+  };
+
+  // Code is edited as plain text: Enter adds a line, Ctrl+Enter leaves the block.
+  const onCodeKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    const el = e.currentTarget;
+    if (e.nativeEvent.isComposing) return;
+    onKeyDown(e.nativeEvent, {
+      atStart: el.selectionStart === 0 && el.selectionEnd === 0,
+      onFirstLine: !el.value.slice(0, el.selectionStart).includes("\n"),
+      onLastLine: !el.value.slice(el.selectionEnd).includes("\n"),
+      split: () => [el.value.slice(0, el.selectionStart), el.value.slice(el.selectionEnd)],
+    });
+    if (e.nativeEvent.defaultPrevented) e.preventDefault();
   };
 
   if (b.type === "table") return <TableBlock b={b} onChange={(patch) => update(b.id, patch)} onDelete={() => swap(b.id, [], 0)} />;
@@ -216,7 +251,7 @@ function Row({ b }: { b: Block }) {
   }
 
   return (
-    <div>
+    <div style={{ marginLeft: isListType(b.type) ? `${(b.indent ?? 0) * 1.75}rem` : undefined }}>
       <div className="flex items-start gap-1.5">
         {b.type === "toggle" && (
           <button aria-label={b.open ? "Thu gọn" : "Mở rộng"} onClick={() => update(b.id, { open: !b.open })} className="mt-1.5 grid size-6 shrink-0 place-items-center rounded hover:bg-muted">
@@ -224,23 +259,34 @@ function Row({ b }: { b: Block }) {
           </button>
         )}
         {b.type === "bullet" && <span className="mt-[0.7rem] mr-1 ml-2 size-1.5 shrink-0 rounded-full bg-foreground/70" />}
+        {b.type === "number" && <span className="min-w-6 shrink-0 py-1 pl-1 text-right leading-[1.65] tabular-nums">{number}.</span>}
         {b.type === "todo" && <Checkbox className="mt-[0.45rem] ml-1" checked={!!b.checked} onCheckedChange={(v) => update(b.id, { checked: !!v })} aria-label="Đánh dấu xong" />}
         <div className="relative min-w-0 flex-1">
-          <Textarea
-            ref={ref}
-            id={`blk-${b.id}`}
-            rows={1}
-            value={b.text}
-            onChange={(e) => {
-              setSel(0);
-              update(b.id, { text: e.target.value });
-            }}
-            onKeyDown={onKeyDown}
-            onPaste={onPaste}
-            placeholder={placeholder[b.type]}
-            spellCheck={b.type !== "code"}
-            className={cn("min-h-0 resize-none rounded-md border-0 bg-transparent px-2 py-1 text-base leading-7 md:text-base shadow-none ring-0 focus-visible:ring-0 dark:bg-transparent", textClass[b.type], b.type === "todo" && b.checked && "text-muted-foreground line-through", b.type === "code" && "whitespace-pre")}
-          />
+          {b.type === "code" ? (
+            <Textarea
+              id={`blk-${b.id}`}
+              rows={1}
+              value={b.text}
+              onChange={(e) => update(b.id, { text: e.target.value })}
+              onKeyDown={onCodeKeyDown}
+              placeholder={placeholder.code}
+              aria-label="Khối mã"
+              spellCheck={false}
+              className={cn("min-h-0 resize-none border-0 whitespace-pre shadow-none ring-0 focus-visible:ring-0 dark:bg-muted", textClass.code)}
+            />
+          ) : (
+            <RichText
+              id={b.id}
+              value={b.text}
+              label={placeholder[b.type] ?? "Đoạn văn"}
+              placeholder={placeholder[b.type]}
+              onChange={onText}
+              onKeyDown={onKeyDown}
+              onPaste={onPaste}
+              onReady={focusIfPending}
+              className={cn(textClass[b.type] ?? "text-base", b.type === "todo" && b.checked && "text-muted-foreground line-through")}
+            />
+          )}
           {items.length > 0 && (
             <div role="listbox" className="absolute top-full left-0 z-30 mt-1 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl bg-popover p-1 shadow-lg ring-1 ring-foreground/10">
               {items.map((c, i) => (
@@ -249,7 +295,7 @@ function Row({ b }: { b: Block }) {
                   role="option"
                   aria-selected={i === Math.min(sel, items.length - 1)}
                   onMouseDown={(e) => {
-                    e.preventDefault(); // keep focus in the textarea
+                    e.preventDefault(); // keep focus in the block
                     pick(c);
                   }}
                   onMouseEnter={() => setSel(i)}

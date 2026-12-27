@@ -9,7 +9,7 @@ import { normalizeUrl } from "@/lib/url";
 import { GROUPS, QUADS, REPEATS, type TaskPatch } from "@/lib/types";
 import { CATS, MAX_AMOUNT, type Debt, type Entry, type Payment, type Saving, type Txn } from "@/lib/finance";
 import { HABIT_COLORS, HABIT_ICONS, HEX, type Check, type Habit } from "@/lib/habits";
-import { BLOCK_TYPES, type Block } from "@/lib/blocks";
+import { BLOCK_TYPES, isListType, MAX_INDENT, type Block } from "@/lib/blocks";
 import { COL_TYPES, FILTER_OPS, LIMITS, OPTION_COLORS, type Column, type Filter, type Sort } from "@/lib/table";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -119,6 +119,11 @@ export async function deleteLink(linkId: string) {
   await db.delete(attachment).where(and(eq(attachment.id, id(linkId)), eq(attachment.userId, userId)));
 }
 
+const whole = (v: unknown, max: number) => {
+  if (!Number.isInteger(v) || (v as number) < 0 || (v as number) > max) throw new Error("Invalid value");
+  return v as number;
+};
+
 /* Note tables */
 const oneOf = <T extends string>(v: unknown, list: readonly T[]) => {
   if (!list.includes(v as T)) throw new Error("Invalid value");
@@ -154,6 +159,8 @@ function cleanBlocks(v: unknown, depth = 0, budget = { n: 0 }): Block[] {
     if (!BLOCK_TYPES.includes(b.type as Block["type"])) throw new Error("Invalid block type");
     const out: Block = { id: id(b.id), type: b.type as Block["type"], text: text(b.text ?? "", 20000) };
     if (out.type === "todo") out.checked = !!b.checked;
+    if (isListType(out.type) && b.indent !== undefined) out.indent = whole(b.indent, MAX_INDENT);
+    if (out.type === "number" && b.start !== undefined) out.start = whole(b.start, 1_000_000);
     if (out.type === "toggle") {
       out.open = !!b.open;
       out.children = cleanBlocks(b.children ?? [], depth + 1, budget);

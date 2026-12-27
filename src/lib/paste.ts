@@ -1,4 +1,4 @@
-import { newBlock, type Block } from "./blocks";
+import { MAX_INDENT, newBlock, type Block } from "./blocks";
 
 // Mirrors the limits updatePage enforces; a paste beyond them would make the whole page unsavable.
 const MAX = { blocks: 2000, text: 20000, rows: 200, cols: 30, cell: 2000 };
@@ -7,6 +7,9 @@ const fits = (b: Block) =>
   b.text.length <= MAX.text && (!b.rows || (b.rows.length <= MAX.rows && b.rows.every((r) => r.length <= MAX.cols && r.every((c) => c.length <= MAX.cell))));
 
 const todo = (text: string, checked: boolean): Block => ({ ...newBlock("todo", text), checked });
+
+const listItem = (block: Block, depth: number): Block => (depth ? { ...block, indent: Math.min(depth, MAX_INDENT) } : block);
+const numbered = (text: string, number: number): Block => ({ ...newBlock("number", text), ...(number !== 1 && { start: number }) });
 
 const table = (rows: string[][]): Block => {
   const cols = Math.max(...rows.map((r) => r.length));
@@ -18,6 +21,7 @@ const cells = (line: string) => line.trim().replace(/^\||\|$/g, "").split("|").m
 export function parseMarkdown(source: string): Block[] {
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
   const blocks: Block[] = [];
+  const widths: number[] = []; // leading spaces of each open list level
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -39,10 +43,21 @@ export function parseMarkdown(source: string): Block[] {
     const text = line.trim();
     let m: RegExpMatchArray | null;
     if (!text) continue;
-    if ((m = text.match(/^(#{1,6})\s+(.*)/))) blocks.push(newBlock(m[1].length === 1 ? "h1" : m[1].length === 2 ? "h2" : "h3", m[2]));
-    else if ((m = text.match(/^(?:[-*+]\s+)?\[([ xX])\]\s+(.*)/))) blocks.push(todo(m[2], m[1] !== " "));
-    else if ((m = text.match(/^[-*+•]\s+(.*)/))) blocks.push(newBlock("bullet", m[1]));
-    else blocks.push(newBlock("p", text));
+    const width = line.length - line.trimStart().length;
+    const item = (block: Block) => {
+      while (widths.length && widths[widths.length - 1] >= width) widths.pop();
+      blocks.push(listItem(block, widths.length));
+      widths.push(width);
+    };
+
+    if ((m = text.match(/^(?:[-*+]\s+)?\[([ xX])\]\s+(.*)/))) item(todo(m[2], m[1] !== " "));
+    else if ((m = text.match(/^[-*+•]\s+(.*)/))) item(newBlock("bullet", m[1]));
+    else if ((m = text.match(/^(\d{1,6})[.)]\s+(.*)/))) item(numbered(m[2], Number(m[1])));
+    else {
+      widths.length = 0;
+      if ((m = text.match(/^(#{1,6})\s+(.*)/))) blocks.push(newBlock(m[1].length === 1 ? "h1" : m[1].length === 2 ? "h2" : "h3", m[2]));
+      else blocks.push(newBlock("p", text));
+    }
   }
   return blocks;
 }
@@ -52,22 +67,35 @@ const BOUNDARY = new Set(["P", "DIV", "SECTION", "ARTICLE", "HEADER", "FOOTER", 
 export function parseHtml(html: string): Block[] {
   const blocks: Block[] = [];
   let buffer = "";
+  let flushes = 0;
 
   const flush = (make: (text: string) => Block = (t) => newBlock("p", t)) => {
+    flushes++;
     const text = buffer.replace(/ *\n */g, "\n").trim();
     buffer = "";
     if (text) blocks.push(make(text));
   };
 
-  const listItem = (li: Element) => {
+  const itemOf = (li: Element) => {
     const box = li.querySelector<HTMLInputElement>(":scope > input[type=checkbox], :scope > p > input[type=checkbox]");
     const list = li.parentElement;
     const number = list?.tagName === "OL" ? Array.from(list.children).indexOf(li) + Number(list.getAttribute("start") ?? 1) : null;
+    let depth = -1;
+    for (let el = li.parentElement; el; el = el.parentElement) if (el.tagName === "UL" || el.tagName === "OL") depth++;
     return (text: string) => {
-      if (box) return todo(text, box.hasAttribute("checked"));
-      // There is no numbered block type, so the number stays in the text.
-      return number === null ? newBlock("bullet", text) : newBlock("p", `${number}. ${text}`);
+      if (box) return listItem(todo(text, box.hasAttribute("checked")), depth);
+      return listItem(number === null ? newBlock("bullet", text) : numbered(text, number), depth);
     };
+  };
+
+  /** Puts Markdown markers around whatever `children` adds to the buffer. */
+  const wrap = (open: string, close: string, children: () => void) => {
+    const start = buffer.length;
+    const flushesBefore = flushes;
+    children();
+    if (flushes !== flushesBefore) return; // block content inside: the markers would not pair up
+    const [, lead, core, tail] = buffer.slice(start).match(/^(\s*)([\s\S]*?)(\s*)$/)!;
+    if (core && !core.includes("\n")) buffer = buffer.slice(0, start) + lead + open + core + close + tail;
   };
 
   const walk = (node: Node, item?: (text: string) => Block) => {
@@ -95,14 +123,19 @@ export function parseHtml(html: string): Block[] {
       flush((t) => newBlock(tag === "H1" ? "h1" : tag === "H2" ? "h2" : "h3", t));
     } else if (tag === "LI") {
       flush(item);
-      const make = listItem(node);
+      const make = itemOf(node);
       node.childNodes.forEach((child) => walk(child, make));
       flush(make);
     } else if (BOUNDARY.has(tag)) {
       flush(item);
       children();
       flush(item);
-    } else children();
+    } else if ((tag === "STRONG" || tag === "B") && (node as HTMLElement).style.fontWeight !== "normal") wrap("**", "**", children);
+    else if (tag === "EM" || tag === "I") wrap("*", "*", children);
+    else if (tag === "DEL" || tag === "S") wrap("~~", "~~", children);
+    else if (tag === "CODE") wrap("`", "`", children);
+    else if (tag === "A" && /^https?:\/\/[^\s()]+$/.test(node.getAttribute("href") ?? "")) wrap("[", `](${node.getAttribute("href")})`, children);
+    else children();
   };
 
   walk(new DOMParser().parseFromString(html, "text/html").body);
@@ -124,7 +157,8 @@ function convert(data: DataTransfer): Block[] {
   const html = data.getData("text/html");
   const fromHtml = html ? parseHtml(html) : [];
   // Some apps wrap raw Markdown in unstyled HTML, so fall back to the plain text when HTML shows no structure.
-  return fromHtml.some((b) => b.type !== "p") ? fromHtml : parseMarkdown(text);
+  const structured = fromHtml.some((b) => b.type !== "p") || /<(strong|em|b|i|code|a)\b/i.test(html);
+  return fromHtml.length && structured ? fromHtml : parseMarkdown(text);
 }
 
 /** Blocks to insert for a paste, or null when the browser's own paste is the right behaviour. */
