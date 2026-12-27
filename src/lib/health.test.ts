@@ -1,6 +1,6 @@
 // run: npx tsx src/lib/health.test.ts
 import assert from "node:assert/strict";
-import { aceClass, bodyResult, cycleSummary, dayKind, parseEntry } from "./health";
+import { aceClass, bodyResult, cdcAverage,cycleSummary, dayKind, parseEntry } from "./health";
 
 const c = { start: "2026-12-13", cycle: 28, period: 5 };
 assert.deepEqual(cycleSummary(c), {
@@ -24,6 +24,13 @@ assert.equal(bodyResult({ sex: "male", age: 10, height: 140, weight: 35 }).fat.t
 assert.equal(aceClass("female", 13.9).name, "Thiết yếu");
 assert.equal(aceClass("female", 32).name, "Béo phì");
 assert.equal(aceClass("male", 24.9).name, "Trung bình");
+
+const man = bodyResult({ sex: "male", age: 25, height: 168, weight: 54 });
+assert.equal(man.fatMass.toFixed(1), (54 * man.fat / 100).toFixed(1));
+assert.equal((man.fatMass + man.leanMass).toFixed(1), "54.0");
+assert.equal(cdcAverage("male", 25), 26.1);
+assert.equal(cdcAverage("female", 80), 40.4);
+assert.equal(cdcAverage("female", 7), undefined);
 
 assert.throws(() => parseEntry({ kind: "cycle", input: { ...c, start: "2026-02-30" } }));
 assert.throws(() => parseEntry({ kind: "cycle", input: { ...c, cycle: 0 } }));

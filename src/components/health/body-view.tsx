@@ -1,41 +1,97 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { CircleCheck } from "lucide-react";
 import { SexToggle } from "@/components/health/sex-toggle";
 import { EmptyResult, HealthPage, HistoryCard, RESULT_IN } from "@/components/health/shared";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ACE_CLASSES, aceClass, ADULT_AGE, bodyResult, CDC_AVERAGES, LIMITS, parseEntry, type BodyInput, type HealthLog, type Sex } from "@/lib/health";
+import { ACE_CLASSES, aceClass, ADULT_AGE, ADVICE_SOURCES, bodyResult, CDC_AVERAGES, cdcAverage, LIMITS, parseEntry, type BodyInput, type HealthLog, type Sex } from "@/lib/health";
 import { useHealth } from "@/lib/health-store";
+import { cn } from "@/lib/utils";
 
 type BodyLog = Extract<HealthLog, { kind: "body" }>;
 
 const SEX_LABEL: Record<Sex, string> = { female: "Nữ", male: "Nam" };
 const decimal = (n: number) => n.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+function Stat({ label, value, className }: { label: string; value: string; className?: string }) {
+  return (
+    <div>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className={cn("mt-0.5 text-xl tabular-nums", className)}>{value}</dd>
+    </div>
+  );
+}
+
+/** Within 1 point of the CDC average counts as the same. */
+function compareToAverage(fat: number, average: number) {
+  if (fat < average - 1) return "Tỷ lệ mỡ của bạn đang thấp hơn mức tham chiếu theo CDC. Hãy đảm bảo vẫn duy trì đủ dinh dưỡng.";
+  if (fat > average + 1) return "Tỷ lệ mỡ của bạn đang cao hơn mức tham chiếu theo CDC. Nên tăng vận động và xem lại khẩu phần ăn.";
+  return "Tỷ lệ mỡ của bạn đang ngang mức tham chiếu theo CDC. Hãy duy trì thói quen hiện tại.";
+}
+
 function Result({ input }: { input: BodyInput }) {
-  const { bmi, fat } = bodyResult(input);
-  const adult = input.age >= ADULT_AGE;
+  const { bmi, fat, fatMass, leanMass } = bodyResult(input);
+  const group = input.age >= ADULT_AGE ? aceClass(input.sex, fat) : null;
+  const average = cdcAverage(input.sex, input.age);
   return (
     <Card className={RESULT_IN}>
       <CardHeader>
         <CardTitle>Kết quả</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <dl className="grid grid-cols-2 gap-2">
-          {[["BMI", decimal(bmi)], ["Mỡ cơ thể", `${decimal(fat)}%`]].map(([label, value]) => (
-            <div key={label} className="rounded-lg border p-3">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="mt-0.5 text-3xl font-semibold tracking-tight tabular-nums">{value}</dd>
-            </div>
-          ))}
+      <CardContent className="flex flex-col gap-4">
+        <Alert className="border-[#34c759]/40 bg-[#34c759]/10">
+          <CircleCheck />
+          <AlertTitle>Đã tính xong, xem chi tiết bên dưới.</AlertTitle>
+        </Alert>
+        <dl className="grid grid-cols-2 gap-4">
+          <div className="col-span-2">
+            <Stat label="Tỷ lệ mỡ cơ thể ước tính (từ BMI)" value={`${decimal(fat)}%`} className="text-4xl font-semibold tracking-tight" />
+          </div>
+          <Stat label="Chỉ số BMI" value={decimal(bmi)} />
+          <Stat label="Nhóm % mỡ cơ thể" value={group?.name ?? "Chỉ dành cho người lớn"} />
+          <Separator className="col-span-2" />
+          <Stat label="Khối lượng mỡ" value={`${decimal(fatMass)} kg`} className="text-base font-semibold" />
+          <Stat label="Khối lượng nạc" value={`${decimal(leanMass)} kg`} className="text-base font-semibold" />
         </dl>
-        <p className="text-muted-foreground">
-          {adult ? `Theo phân loại ACE, bạn thuộc nhóm ${aceClass(input.sex, fat).name}.` : "Tính theo công thức cho trẻ 5-17 tuổi. Phân loại ACE chỉ dành cho người lớn."}
-        </p>
+        {average !== undefined && (
+          <>
+            <Separator />
+            <div className="flex flex-col gap-1">
+              <p className="text-muted-foreground">Mức tham chiếu theo nhóm tuổi và giới tính (CDC)</p>
+              <p className="font-semibold tabular-nums">{decimal(average)}%</p>
+              <p>{compareToAverage(fat, average)}</p>
+            </div>
+          </>
+        )}
+        <Separator />
+        {group ? (
+          <div className="flex flex-col gap-2">
+            <h3 className="font-medium">Nhắc nhở cho nhóm {group.name}</h3>
+            <ul className="list-disc space-y-1 pl-5">
+              {group.advice.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <p className="text-xs text-muted-foreground">
+              Tham khảo, không thay cho tư vấn y tế. Nguồn:{" "}
+              {ADVICE_SOURCES.map((s, i) => (
+                <Fragment key={s.url}>
+                  {i > 0 && ", "}
+                  <a href={s.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">{s.name}</a>
+                </Fragment>
+              ))}
+            </p>
+          </div>
+        ) : (
+          <p className="text-muted-foreground">Kết quả của trẻ 5-17 tuổi tính theo công thức riêng. Nên hỏi bác sĩ nhi để được đánh giá theo biểu đồ tăng trưởng.</p>
+        )}
       </CardContent>
     </Card>
   );
@@ -87,8 +143,8 @@ function References({ shown }: { shown: BodyInput | null }) {
               {CDC_AVERAGES.map((row) => (
                 <TableRow key={row.ages}>
                   <TableCell>{row.ages}</TableCell>
-                  <TableCell>{row.female}</TableCell>
-                  <TableCell>{row.male}</TableCell>
+                  <TableCell>{row.female.toLocaleString("vi-VN")}%</TableCell>
+                  <TableCell>{row.male.toLocaleString("vi-VN")}%</TableCell>
                 </TableRow>
               ))}
             </TableBody>

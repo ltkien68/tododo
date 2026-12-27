@@ -79,26 +79,85 @@ export function bodyResult({ sex, age, height, weight }: BodyInput) {
   const bmi = weight / (height / 100) ** 2;
   const male = sex === "male" ? 1 : 0;
   const fat = age >= ADULT_AGE ? 1.2 * bmi + 0.23 * age - 10.8 * male - 5.4 : 1.51 * bmi - 0.7 * age - 3.6 * male + 1.4;
-  return { bmi, fat: Math.max(0, fat) };
+  const bodyFat = Math.max(0, fat);
+  const fatMass = (weight * bodyFat) / 100;
+  return { bmi, fat: bodyFat, fatMass, leanMass: weight - fatMass };
 }
 
 /** ACE body-fat classes, adults only. `from` is the lowest % of the class, used to classify. */
 export const ACE_CLASSES = [
-  { name: "Thiết yếu", female: "10-13%", male: "2-5%", from: { female: 0, male: 0 } },
-  { name: "Vận động viên", female: "14-20%", male: "6-13%", from: { female: 14, male: 6 } },
-  { name: "Thể dục / Fitness", female: "21-24%", male: "14-17%", from: { female: 21, male: 14 } },
-  { name: "Trung bình", female: "25-31%", male: "18-24%", from: { female: 25, male: 18 } },
-  { name: "Béo phì", female: "≥ 32%", male: "≥ 25%", from: { female: 32, male: 25 } },
+  {
+    name: "Thiết yếu",
+    female: "10-13%",
+    male: "2-5%",
+    from: { female: 0, male: 0 },
+    advice: [
+      "Mỡ ở mức này là rất thấp. Ăn đủ năng lượng và có chất béo tốt để cơ thể hấp thu vitamin A, D, E, K.",
+      "Để ý dấu hiệu mất kinh, mệt kéo dài, hay lạnh, dễ ốm hoặc dễ chấn thương xương.",
+      "Nên đi khám bác sĩ hoặc chuyên gia dinh dưỡng nếu có các dấu hiệu trên.",
+    ],
+  },
+  {
+    name: "Vận động viên",
+    female: "14-20%",
+    male: "6-13%",
+    from: { female: 14, male: 6 },
+    advice: [
+      "Ăn đủ để bù năng lượng tập luyện, đủ đạm, canxi và vitamin D.",
+      "Dành thời gian nghỉ và ngủ đủ để phục hồi, không cố giảm mỡ thêm.",
+      "Nếu kinh nguyệt thất thường, hiệu suất giảm hoặc hay chấn thương thì nên đi khám.",
+    ],
+  },
+  {
+    name: "Thể dục / Fitness",
+    female: "21-24%",
+    male: "14-17%",
+    from: { female: 21, male: 14 },
+    advice: [
+      "Mức tốt, hãy duy trì thói quen hiện tại.",
+      "Vận động vừa ít nhất 150 phút mỗi tuần và tập sức mạnh 2 ngày mỗi tuần.",
+      "Giữ chế độ ăn cân bằng, nhiều rau, đủ đạm.",
+    ],
+  },
+  {
+    name: "Trung bình",
+    female: "25-31%",
+    male: "18-24%",
+    from: { female: 25, male: 18 },
+    advice: [
+      "Vận động vừa ít nhất 150 phút mỗi tuần, ví dụ đi bộ nhanh 30 phút trong 5 ngày.",
+      "Tập sức mạnh ít nhất 2 ngày mỗi tuần để giữ và tăng cơ.",
+      "Hạn chế đồ uống có đường và đồ chiên, ưu tiên rau và đạm nạc.",
+    ],
+  },
+  {
+    name: "Béo phì",
+    female: "≥ 32%",
+    male: "≥ 25%",
+    from: { female: 32, male: 25 },
+    advice: [
+      "Chỉ cần giảm 5-10% cân nặng cũng giúp cải thiện huyết áp, mỡ máu và đường huyết.",
+      "Giảm từ từ, khoảng 0,5-1 kg mỗi tuần. Giảm quá nhanh dễ mất cơ và thiếu chất.",
+      "Kết hợp ăn giảm năng lượng với vận động từ 150 phút mỗi tuần; hỏi bác sĩ trước nếu có bệnh nền.",
+    ],
+  },
+];
+export const ADVICE_SOURCES = [
+  { name: "CDC: vận động cho người lớn", url: "https://www.cdc.gov/physical-activity-basics/guidelines/adults.html" },
+  { name: "CDC: giảm cân", url: "https://www.cdc.gov/healthy-weight-growth/losing-weight" },
+  { name: "Nguy cơ khi mỡ quá thấp", url: "https://thewell.northwell.edu/healthy-living-fitness/low-body-fat-risks" },
 ];
 export const aceClass = (sex: Sex, fat: number) => ACE_CLASSES.findLast((c) => fat >= c.from[sex])!;
 
 /** CDC average body fat by age. */
 export const CDC_AVERAGES = [
-  { ages: "8-11", female: "31,9%", male: "28%" },
-  { ages: "12-15", female: "32,5%", male: "25,2%" },
-  { ages: "16-19", female: "34,8%", male: "22,9%" },
-  { ages: "20-39", female: "37,8%", male: "26,1%" },
-  { ages: "40-59", female: "40,5%", male: "28,6%" },
-  { ages: "60-79", female: "42,4%", male: "30,8%" },
-  { ages: "80 tuổi trở lên", female: "40,4%", male: "30,7%" },
+  { ages: "8-11", from: 8, female: 31.9, male: 28 },
+  { ages: "12-15", from: 12, female: 32.5, male: 25.2 },
+  { ages: "16-19", from: 16, female: 34.8, male: 22.9 },
+  { ages: "20-39", from: 20, female: 37.8, male: 26.1 },
+  { ages: "40-59", from: 40, female: 40.5, male: 28.6 },
+  { ages: "60-79", from: 60, female: 42.4, male: 30.8 },
+  { ages: "80 tuổi trở lên", from: 80, female: 40.4, male: 30.7 },
 ];
+/** Undefined under 8, where CDC gives no average. */
+export const cdcAverage = (sex: Sex, age: number) => CDC_AVERAGES.findLast((row) => age >= row.from)?.[sex];
