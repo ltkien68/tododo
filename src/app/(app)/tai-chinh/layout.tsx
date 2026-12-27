@@ -1,8 +1,9 @@
 "use client";
 
-import { Loading } from "@/components/loading";
+import { LoadingGate } from "@/components/loading-gate";
 import { useFinance } from "@/lib/finance-store";
 
 export default function FinanceLayout({ children }: { children: React.ReactNode }) {
-  return useFinance().ready ? children : <Loading />;
+  const { ready } = useFinance();
+  return <LoadingGate ready={ready}>{children}</LoadingGate>;
 }
