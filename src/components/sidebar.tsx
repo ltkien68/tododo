@@ -20,7 +20,7 @@ export type Sec = { key: string; label: string; icon: LucideIcon; soon: string; 
 export const SECTIONS: Sec[] = [
   {
     key: "task",
-    label: "Task",
+    label: "Công việc",
     icon: ListTodo,
     soon: "#007aff",
     items: [
@@ -30,13 +30,13 @@ export const SECTIONS: Sec[] = [
       { href: "/ma-tran", label: "Ma trận", color: "#34c759" },
     ],
   },
-  { key: "habits", label: "Habits", icon: Repeat, soon: "#af52de", items: [{ href: "/habits", label: "Thói quen", color: "#ff9500" }] },
-  { key: "books", label: "Books", icon: BookOpen, soon: "#ff2d55", items: [] },
-  { key: "notes", label: "Notes", icon: NotebookPen, soon: "#ffcc00", items: [] },
-  { key: "diary", label: "Diary", icon: BookHeart, soon: "#5ac8fa", items: [] },
+  { key: "habits", label: "Thói quen", icon: Repeat, soon: "#af52de", items: [{ href: "/habits", label: "Thói quen", color: "#ff9500" }] },
+  { key: "books", label: "Sách", icon: BookOpen, soon: "#ff2d55", items: [] },
+  { key: "notes", label: "Ghi chú", icon: NotebookPen, soon: "#ffcc00", items: [] },
+  { key: "diary", label: "Nhật ký", icon: BookHeart, soon: "#5ac8fa", items: [] },
   {
     key: "finance",
-    label: "Finance",
+    label: "Tài chính",
     icon: Wallet,
     soon: "#30b0c7",
     items: [
