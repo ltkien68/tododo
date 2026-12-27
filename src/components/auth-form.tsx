@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/logo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -40,6 +41,7 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
 
   return (
     <div className="w-full max-w-sm">
+      <Logo className="mb-4 size-12" />
       <h1 className="text-3xl font-semibold tracking-tight">{up ? "Tạo tài khoản" : "Đăng nhập"}</h1>
       <p className="mt-1 text-muted-foreground">Tododo</p>
       <form onSubmit={submit} className="mt-8 flex flex-col gap-3">

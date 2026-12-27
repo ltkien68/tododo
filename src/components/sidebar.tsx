@@ -1,5 +1,6 @@
 "use client";
 
+import { Logo } from "@/components/logo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -70,7 +71,10 @@ export function Sidebar({ user }: { user: User }) {
 
   return (
     <aside className="hidden flex-col gap-5 overflow-y-auto border-r bg-sidebar p-3 md:flex">
-      <div className="px-3 pt-2 text-[17px] font-semibold tracking-tight">Tododo</div>
+      <div className="flex items-center gap-2 px-3 pt-2 text-[17px] font-semibold tracking-tight">
+        <Logo className="size-6" />
+        Tododo
+      </div>
 
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
