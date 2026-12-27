@@ -71,7 +71,7 @@ export function Sidebar({ user }: { user: User }) {
   };
 
   return (
-    <aside className="hidden flex-col gap-5 overflow-y-auto border-r bg-sidebar p-3 md:flex">
+    <aside className="hidden min-h-0 flex-col gap-5 overflow-hidden border-r bg-sidebar p-3 md:flex">
       <Link href="/" aria-label="Tododo, về trang chủ" className="flex items-baseline gap-1 self-start rounded-lg px-3 pt-2 text-[17px] font-semibold tracking-tight outline-none transition-opacity hover:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/50">
         <Logo className="size-6 translate-y-px" />
         Tododo
@@ -92,7 +92,8 @@ export function Sidebar({ user }: { user: User }) {
         />
       </div>
 
-      <nav className="flex flex-col gap-1">
+      {/* The Notes list takes the squeeze; the nav itself scrolls only on a window too short for that. */}
+      <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 [scrollbar-width:thin]">
         <Link href="/" className={cn(row, "shrink-0 gap-2.5 px-3 font-medium hover:bg-muted", pathname === "/" && "bg-muted")}>
           <House className="size-[18px] text-muted-foreground" />
           Trang chủ
@@ -100,34 +101,44 @@ export function Sidebar({ user }: { user: User }) {
         {SECTIONS.map((sec) => {
           const s: Sec = sec.key === "notes" ? { ...sec, items: pages.filter((p) => !p.parentId).map((p) => ({ href: `/ghi-chu/${p.id}`, label: p.title || "Chưa đặt tên", color: sec.soon, icon: p.icon })) } : sec;
           const open = openMap[s.key] ?? s.items.length > 0;
+          const scrolls = s.key === "notes";
           return (
-            <Collapsible key={s.key} open={open} onOpenChange={(o) => toggle(s.key, o)}>
-              <CollapsibleTrigger className={cn(row, "cursor-pointer gap-2.5 px-3 font-medium hover:bg-muted")}>
+            <Collapsible
+              key={s.key}
+              open={open}
+              onOpenChange={(o) => toggle(s.key, o)}
+              // min-h-56 keeps about four pages visible; a shorter list must not be padded out to it.
+              className={cn("flex flex-col", scrolls ? open && s.items.length > 3 && "min-h-56" : "shrink-0")}
+            >
+              <CollapsibleTrigger className={cn(row, "shrink-0 cursor-pointer gap-2.5 px-3 font-medium hover:bg-muted")}>
                 <s.icon className="size-[18px] text-muted-foreground" />
                 {s.label}
                 <ChevronRight className={cn("ml-auto size-4 text-muted-foreground transition-transform duration-200 ease-out", open && "rotate-90")} />
               </CollapsibleTrigger>
-              <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0">
-                <div className="flex flex-col gap-0.5 pt-0.5 pb-1.5">
-                  {s.items.map((i) => {
-                    const active = i.match ? pathname.startsWith(i.match) : pathname === i.href;
-                    return (
-                      <Link
-                        key={i.href}
-                        href={i.href}
-                        className={cn(row, "min-w-0 gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted hover:text-foreground", active && "bg-muted font-medium text-foreground")}
-                      >
-                        {i.icon ? (
-                          <PageIcon icon={i.icon} className="-mx-[3px] size-4 shrink-0" />
-                        ) : (
-                          <i className="size-2.5 shrink-0 rounded-full" style={{ background: i.color }} />
-                        )}
-                        <span className="line-clamp-1 break-all">{i.label}</span>
-                      </Link>
-                    );
-                  })}
+              {/* No slide for Notes: the panel would be measured at its full, unscrolled height. */}
+              <CollapsibleContent className={scrolls ? "flex min-h-0 flex-col overflow-hidden" : "h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0"}>
+                <div className="flex min-h-0 flex-col gap-0.5 pt-0.5 pb-1.5">
+                  <div className="flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+                    {s.items.map((i) => {
+                      const active = i.match ? pathname.startsWith(i.match) : pathname === i.href;
+                      return (
+                        <Link
+                          key={i.href}
+                          href={i.href}
+                          className={cn(row, "min-w-0 shrink-0 gap-3.5 pr-3 pl-10 focus-visible:ring-inset text-muted-foreground hover:bg-muted hover:text-foreground", active && "bg-muted font-medium text-foreground")}
+                        >
+                          {i.icon ? (
+                            <PageIcon icon={i.icon} className="-mx-[3px] size-4 shrink-0" />
+                          ) : (
+                            <i className="size-2.5 shrink-0 rounded-full" style={{ background: i.color }} />
+                          )}
+                          <span className="line-clamp-1 break-all">{i.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
                   {s.key === "notes" && (
-                    <Link href="/ghi-chu" className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted hover:text-foreground", pathname === "/ghi-chu" && "bg-muted font-medium text-foreground")}>
+                    <Link href="/ghi-chu" className={cn(row, "shrink-0 gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted hover:text-foreground", pathname === "/ghi-chu" && "bg-muted font-medium text-foreground")}>
                       <Plus className="size-2.5 shrink-0" />
                       Tất cả ghi chú
                     </Link>
