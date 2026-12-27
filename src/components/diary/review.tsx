@@ -79,12 +79,10 @@ export function DiaryReview() {
         </div>
       </section>
 
-      <section>
-        <h2 className="font-medium">Streak đã mất</h2>
-        <p className="mb-2 text-sm text-muted-foreground">Được giữ {RESTORE_DAYS} ngày để sau này khôi phục. Bài viết không bị xoá</p>
-        {lost.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Chưa mất streak nào</p>
-        ) : (
+      {lost.length > 0 && (
+        <section>
+          <h2 className="font-medium">Streak đã mất</h2>
+          <p className="mb-2 text-sm text-muted-foreground">Được giữ {RESTORE_DAYS} ngày để sau này khôi phục. Bài viết không bị xoá</p>
           <ul className="divide-y">
             {lost.map((s) => (
               <li key={s.to} className="flex items-center gap-3 py-2.5 text-sm">
@@ -95,8 +93,8 @@ export function DiaryReview() {
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }
