@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { edit, flatten, hasText, newBlock, type Block, type BlockType } from "@/lib/blocks";
 import { usePages } from "@/lib/pages-store";
+import { pasteBlocks } from "@/lib/paste";
 import { cn } from "@/lib/utils";
 
 type Cmd = { type: BlockType; label: string; hint: string; icon: LucideIcon; keys: string };
@@ -178,6 +179,21 @@ function Row({ b }: { b: Block }) {
     }
   };
 
+  const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    if (b.type === "code") return;
+    const pasted = pasteBlocks(e.clipboardData);
+    if (!pasted) return;
+    e.preventDefault();
+    const el = e.currentTarget;
+    const head = b.text.slice(0, el.selectionStart);
+    const tail = b.text.slice(el.selectionEnd);
+    // A toggle stays even with an empty title, otherwise its children would be lost.
+    const next = head || b.type === "toggle" ? [{ ...b, text: head }, ...pasted] : pasted;
+    // The caret needs a text block to land in.
+    if (tail || !hasText(pasted[pasted.length - 1])) next.push(newBlock("p", tail));
+    swap(b.id, next);
+  };
+
   if (b.type === "table") return <TableBlock b={b} />;
 
   if (b.type === "page") {
@@ -218,6 +234,7 @@ function Row({ b }: { b: Block }) {
               update(b.id, { text: e.target.value });
             }}
             onKeyDown={onKeyDown}
+            onPaste={onPaste}
             placeholder={placeholder[b.type]}
             spellCheck={b.type !== "code"}
             className={cn("min-h-0 resize-none rounded-md border-0 bg-transparent px-2 py-1 text-base leading-7 md:text-base shadow-none ring-0 focus-visible:ring-0 dark:bg-transparent", textClass[b.type], b.type === "todo" && b.checked && "text-muted-foreground line-through", b.type === "code" && "whitespace-pre")}
