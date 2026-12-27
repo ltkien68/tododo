@@ -7,7 +7,13 @@ import "./globals.css";
 const inter = Inter({ variable: "--font-sans", subsets: ["latin", "vietnamese"] });
 
 export const metadata: Metadata = { title: "Tododo", description: "Danh sách việc cần làm tối giản" };
-export const viewport: Viewport = { viewportFit: "cover" };
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
