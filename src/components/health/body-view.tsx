@@ -10,10 +10,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ACE_CLASSES, aceClass, ADULT_AGE, bodyResult, CDC_AVERAGES, LIMITS, parseEntry, type BodyInput, type HealthLog, type Sex } from "@/lib/health";
 import { useHealth } from "@/lib/health-store";
+import { cn } from "@/lib/utils";
 
 type BodyLog = Extract<HealthLog, { kind: "body" }>;
 
 const SEX_LABEL: Record<Sex, string> = { female: "Nữ", male: "Nam" };
+const SEX_OPTION =
+  "z-10 h-9 rounded-md! bg-transparent transition-[color,scale] duration-200 hover:bg-transparent active:scale-95 aria-pressed:bg-transparent aria-pressed:text-black aria-pressed:hover:text-black";
 const decimal = (n: number) => n.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 function Result({ input }: { input: BodyInput }) {
@@ -133,9 +136,17 @@ export function BodyView() {
               <FieldGroup>
                 <FieldSet>
                   <FieldLegend variant="label">Giới tính</FieldLegend>
-                  <ToggleGroup variant="outline" spacing={0} value={[sex]} onValueChange={([next]) => next && setSex(next as Sex)}>
-                    <ToggleGroupItem value="male">Nam</ToggleGroupItem>
-                    <ToggleGroupItem value="female">Nữ</ToggleGroupItem>
+                  <ToggleGroup spacing={0} value={[sex]} onValueChange={([next]) => next && setSex(next as Sex)} className="relative grid w-44 grid-cols-2 bg-muted p-0.5">
+                    {/* iOS segmented control: one thumb slides under the labels. */}
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-md bg-[#34c759] shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
+                        sex === "female" && "translate-x-full",
+                      )}
+                    />
+                    <ToggleGroupItem value="male" className={SEX_OPTION}>Nam</ToggleGroupItem>
+                    <ToggleGroupItem value="female" className={SEX_OPTION}>Nữ</ToggleGroupItem>
                   </ToggleGroup>
                 </FieldSet>
                 {numbers.map((n) => (
