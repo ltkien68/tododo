@@ -65,7 +65,7 @@ export function TodayView() {
       <section className="mt-6">
         {late.length > 0 && todays.length > 0 && <h2 className="px-1 pb-1 text-xs font-medium text-muted-foreground">Hôm nay</h2>}
         {todays.length > 0 ? (
-          <div className="border-t">{todays.map((t) => <TaskRow key={t.id} t={t} locked={!isToday} />)}</div>
+          <div className="border-t">{todays.map((t) => <TaskRow key={t.id} t={t} locked={!isToday} day={day} />)}</div>
         ) : (
           <p className="px-1 py-8 text-muted-foreground">{isToday ? "Không còn việc nào hôm nay." : "Không có task nào trong ngày này."}</p>
         )}

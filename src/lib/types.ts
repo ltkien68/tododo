@@ -29,6 +29,7 @@ export type Task = {
   date: string | null;
   endDate: string | null;
   progress: number;
+  checked: string[];
   start: string | null;
   end: string | null;
   group: GroupKey | null;
@@ -40,7 +41,9 @@ export type Task = {
   links: Link[];
 };
 
-export type TaskPatch = Partial<Pick<Task, "title" | "notes" | "date" | "endDate" | "progress" | "start" | "end" | "group" | "quad" | "repeat" | "done" | "spawned">>;
+export type TaskPatch = Partial<Pick<Task, "title" | "notes" | "date" | "endDate" | "progress" | "checked" | "start" | "end" | "group" | "quad" | "repeat" | "done" | "spawned">>;
 
 /** Does the task cover this day? A multi-day task covers every day from date to endDate. */
 export const onDay = (t: Pick<Task, "date" | "endDate">, d: string) => !!t.date && t.date <= d && d <= (t.endDate ?? t.date);
+/** Is the task ticked on this day? Multi-day tasks are ticked per day, other tasks once. */
+export const tickedOn = (t: Task, d: string) => (t.endDate ? t.done || t.checked.includes(d) : t.done);

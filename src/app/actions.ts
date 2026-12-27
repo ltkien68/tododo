@@ -39,6 +39,10 @@ function columns(p: TaskPatch) {
   if ("title" in p) o.title = text(p.title, 200).trim() || "Không tên";
   if ("notes" in p) o.notes = text(p.notes, 10000);
   if ("date" in p) o.date = nullable(p.date, DATE);
+  if ("checked" in p) {
+    if (!Array.isArray(p.checked) || p.checked.length > 400 || !p.checked.every((d) => typeof d === "string" && DATE.test(d))) throw new Error("Invalid days");
+    o.checkedDays = p.checked;
+  }
   if ("progress" in p) {
     if (!Number.isInteger(p.progress) || p.progress! < 0 || p.progress! > 100) throw new Error("Invalid progress");
     o.progress = p.progress;

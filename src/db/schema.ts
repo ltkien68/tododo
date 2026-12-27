@@ -57,6 +57,7 @@ export const task = pgTable(
     notes: text("notes").notNull().default(""),
     date: date("date", { mode: "string" }),
     endDate: date("end_date", { mode: "string" }), // last day of a multi-day task, null = single day
+    checkedDays: text("checked_days").array().notNull().default([]), // days ticked on a multi-day task
     progress: integer("progress").notNull().default(0), // 0-100, used by multi-day tasks; 100 = done
     startTime: text("start_time"), // "HH:MM"
     endTime: text("end_time"),

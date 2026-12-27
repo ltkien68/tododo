@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { addDays, dayOf, daysBetween, daysInMonth, monthOf, todayISO, weekStart, WEEKDAYS } from "@/lib/date";
 import { beginDrag } from "@/lib/drag";
 import { useStore } from "@/lib/store";
-import { onDay, type Task } from "@/lib/types";
+import { onDay, tickedOn, type Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type Ghost = { t: Task; x: number; y: number };
@@ -57,13 +57,13 @@ export function PlannerView() {
     <div key={t.id} onPointerDown={(e) => drag(e, t)} className={cn("flex cursor-grab touch-pan-y items-center gap-2 rounded-lg border bg-card px-2.5 py-2 text-sm select-none active:cursor-grabbing", ghost?.t.id === t.id && "opacity-40")}>
       {d === today ? (
         <span onPointerDown={(e) => e.stopPropagation()}>
-          <Checkbox checked={t.done} onCheckedChange={() => toggle(t.id)} aria-label="Đánh dấu xong" className="size-4 rounded" />
+          <Checkbox checked={tickedOn(t, d)} onCheckedChange={() => toggle(t.id)} aria-label="Đánh dấu xong" className="size-4 rounded" />
         </span>
       ) : (
         <GroupDot group={t.group} />
       )}
       <span className="min-w-0 flex-1">
-        <span className={cn("block truncate", t.done && "text-muted-foreground line-through")}>{t.title}</span>
+        <span className={cn("block truncate", tickedOn(t, d ?? today) && "text-muted-foreground line-through")}>{t.title}</span>
         {t.endDate && (
           <span className="mt-1 block h-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={t.progress} aria-valuemin={0} aria-valuemax={100} aria-label="Tiến độ">
             <span className="block h-full rounded-full bg-primary" style={{ width: `${t.progress}%` }} />

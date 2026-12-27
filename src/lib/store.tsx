@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import * as api from "@/app/actions";
 import { addDays, addMonths, daysBetween, parse, iso, todayISO } from "@/lib/date";
 import { normalizeUrl } from "@/lib/url";
-import type { Task, TaskPatch } from "@/lib/types";
+import { onDay, type Task, type TaskPatch } from "@/lib/types";
 
 export type CalView = "ngay" | "tuan" | "thang";
 
@@ -75,6 +75,7 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
         date: null,
         endDate: null,
         progress: 0,
+        checked: [],
         start: null,
         end: null,
         group: null,
@@ -103,6 +104,22 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
       // progress and done stay in step: 100% is done, unticking a finished task resets it
       if (p.progress !== undefined) p = { ...p, done: p.progress === 100 };
       else if (p.done !== undefined) p = { ...p, progress: p.done ? 100 : cur?.progress === 100 ? 0 : (cur?.progress ?? 0) };
+      // finishing a repeating task creates the next one, whether by checkbox or by progress reaching 100
+      if (p.done && cur && !cur.done && cur.repeat !== "none" && cur.date && !cur.spawned) {
+        p = { ...p, spawned: true };
+        const date = nextDate(cur.date, cur.repeat);
+        create({
+          title: cur.title,
+          notes: cur.notes,
+          date,
+          endDate: cur.endDate ? addDays(date, daysBetween(cur.endDate, cur.date)) : null,
+          start: cur.start,
+          end: cur.end,
+          group: cur.group,
+          quad: cur.quad,
+          repeat: cur.repeat,
+        });
+      }
       set(id, (t) => ({ ...t, ...p }));
       const m = pending.current;
       const prev = m.get(id);
@@ -117,31 +134,19 @@ export function TasksProvider({ initial, children }: { initial: Task[]; children
         }, 400),
       });
     },
-    [run, set, tasks],
+    [run, set, tasks, create],
   );
 
   const toggle = useCallback(
     (id: string) => {
       const t = tasks.find((x) => x.id === id);
       if (!t) return;
-      const done = !t.done;
-      patch(id, { done });
-      if (done && t.repeat !== "none" && t.date && !t.spawned) {
-        patch(id, { spawned: true });
-        create({
-          title: t.title,
-          notes: t.notes,
-          date: nextDate(t.date, t.repeat),
-          endDate: t.endDate ? addDays(nextDate(t.date, t.repeat), daysBetween(t.endDate, t.date)) : null,
-          start: t.start,
-          end: t.end,
-          group: t.group,
-          quad: t.quad,
-          repeat: t.repeat,
-        });
-      }
+      const today = todayISO();
+      // unfinished multi-day task, inside its range: tick today only, progress stays as set by hand
+      if (t.endDate && !t.done && onDay(t, today)) patch(id, { checked: t.checked.includes(today) ? t.checked.filter((d) => d !== today) : [...t.checked, today] });
+      else patch(id, t.done && t.endDate ? { done: false, checked: t.checked.filter((d) => d !== today) } : { done: !t.done });
     },
-    [tasks, patch, create],
+    [tasks, patch],
   );
 
   const remove = useCallback(

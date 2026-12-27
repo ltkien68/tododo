@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { todayISO } from "@/lib/date";
 import { CircleGauge, AlignLeft, CalendarDays, Clock, LayoutGrid, Link2, Plus, Repeat as RepeatIcon, Tag, Trash2, X } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { GroupDot } from "@/components/task-row";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { GROUPS, QUADS, REPEATS, type GroupKey, type Quad, type Repeat, type Task } from "@/lib/types";
+import { GROUPS, QUADS, REPEATS, type GroupKey, type Quad, type Repeat, type Task, tickedOn } from "@/lib/types";
 
 const groupItems = [
   { value: "none", label: <span className="text-muted-foreground">Không có</span> },
@@ -86,12 +87,13 @@ function AddLine({ placeholder, onAdd, icon: Icon = Plus }: { placeholder: strin
 function Body({ t }: { t: Task }) {
   const { patch, toggle, remove, setOpenId, addSub, toggleSub, removeSub, addLink, removeLink } = useStore();
   const [askDelete, setAskDelete] = useState(false);
+  const locked = !!t.endDate && !t.done && t.checked.includes(todayISO()); // ticked today: progress is frozen
 
   return (
     <>
       <div className="flex items-center gap-1 pt-4 pr-14 pl-3">
         <div className="grid size-11 shrink-0 place-items-center">
-          <Checkbox checked={t.done} onCheckedChange={() => toggle(t.id)} aria-label="Đánh dấu xong" className="size-5.5 rounded-md after:-inset-3" />
+          <Checkbox checked={tickedOn(t, todayISO())} onCheckedChange={() => toggle(t.id)} aria-label="Đánh dấu xong" className="size-5.5 rounded-md after:-inset-3" />
         </div>
         <Input
           value={t.title}
@@ -114,9 +116,10 @@ function Body({ t }: { t: Task }) {
         {t.endDate && (
           <Row icon={CircleGauge} label="Tiến độ">
             <div className="flex items-center gap-3 px-2">
-              <Slider value={[t.progress]} onValueChange={(v) => patch(t.id, { progress: Array.isArray(v) ? v[0] : v })} aria-label="Tiến độ" />
+              <Slider disabled={locked} value={[t.progress]} onValueChange={(v) => patch(t.id, { progress: Array.isArray(v) ? v[0] : v })} aria-label="Tiến độ" />
               <span className="w-10 text-right text-sm tabular-nums">{t.progress}%</span>
             </div>
+            {locked && <p className="px-2 text-xs text-muted-foreground">Đã tích hôm nay nên tiến độ bị khóa. Bỏ tích để chỉnh.</p>}
           </Row>
         )}
         <Row icon={Clock} label="Giờ">
