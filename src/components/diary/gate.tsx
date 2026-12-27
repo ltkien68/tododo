@@ -9,10 +9,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import type { DiaryContent, DiaryEntry, SealedEntry } from "@/lib/diary";
 import { createDiaryKey, openDiaryKey, seal, unseal, type WrappedKey } from "@/lib/diary-crypto";
+import { cn } from "@/lib/utils";
 
 const MIN_PASSPHRASE = 8;
 const IDLE_LOCK_MS = 10 * 60 * 1000;
 const SAVE_DELAY_MS = 800;
+// Đủ để thấy ổ khoá mở ra trước khi chuyển vào nhật ký.
+const UNLOCK_ANIMATION_MS = 700;
 
 export type SaveState = "saved" | "saving" | "failed";
 
@@ -155,6 +158,7 @@ function LockScreen({ onOpen }: { onOpen: (s: Session) => void }) {
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [opened, setOpened] = useState(false);
 
   // Fetched here and not in the server layout, so unlocking never starts from a stale cached copy.
   useEffect(() => {
@@ -167,6 +171,11 @@ function LockScreen({ onOpen }: { onOpen: (s: Session) => void }) {
   const { wrappedKey } = stored;
   const isNew = wrappedKey === null;
 
+  const enter = (session: Session) => {
+    setOpened(true);
+    setTimeout(() => onOpen(session), UNLOCK_ANIMATION_MS);
+  };
+
   const create = async () => {
     if (passphrase.length < MIN_PASSPHRASE) return setError(`Mật khẩu cần ít nhất ${MIN_PASSPHRASE} ký tự`);
     if (passphrase !== again) return setError("Hai lần nhập không giống nhau");
@@ -176,7 +185,7 @@ function LockScreen({ onOpen }: { onOpen: (s: Session) => void }) {
     } catch {
       return setError("Không tạo được mật khẩu, hãy tải lại trang");
     }
-    onOpen({ key, entries: [] });
+    enter({ key, entries: [] });
   };
 
   const unlock = async (wrapped: WrappedKey, sealed: SealedEntry[]) => {
@@ -187,7 +196,7 @@ function LockScreen({ onOpen }: { onOpen: (s: Session) => void }) {
       return setError("Mật khẩu không đúng");
     }
     try {
-      onOpen({ key, entries: await Promise.all(sealed.map((s) => openEntry(key, s))) });
+      enter({ key, entries: await Promise.all(sealed.map((s) => openEntry(key, s))) });
     } catch {
       setError("Có bài viết bị hỏng nên không mở được");
     }
@@ -204,8 +213,16 @@ function LockScreen({ onOpen }: { onOpen: (s: Session) => void }) {
   return (
     <div className="grid min-h-full place-items-center p-6">
       <form onSubmit={submit} className="flex w-full max-w-xs flex-col gap-3">
-        <Lock className="size-6 text-[#5ac8fa]" />
-        <h1 className="text-xl font-semibold tracking-tight">{isNew ? "Đặt mật khẩu nhật ký" : "Nhật ký đang khoá"}</h1>
+        {/* Khi mở khoá, chỉ phần quai (path) bật lên và nghiêng quanh chân trái. */}
+        <Lock
+          aria-hidden
+          className={cn(
+            "size-10 self-center overflow-visible text-[#5ac8fa] transition-[color,scale] duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none",
+            "[&>path]:origin-[7px_11px] [&>path]:transition-[translate,rotate] [&>path]:duration-500 [&>path]:ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:[&>path]:transition-none",
+            opened && "scale-115 text-[#34c759] [&>path]:-translate-y-[2px] [&>path]:-rotate-28",
+          )}
+        />
+        <h1 className="text-center text-xl font-semibold tracking-tight">{isNew ? "Đặt mật khẩu nhật ký" : "Nhật ký đang khoá"}</h1>
         {isNew && (
           <p className="text-sm text-muted-foreground">
             Bài viết được mã hoá ngay trên máy bạn, không ai khác đọc được. Vì vậy nếu quên mật khẩu này, toàn bộ nhật ký sẽ mất và không lấy lại được.
@@ -222,8 +239,8 @@ function LockScreen({ onOpen }: { onOpen: (s: Session) => void }) {
           </>
         )}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <Button type="submit" size="lg" disabled={busy || (isNew && !accepted)}>
-          {busy ? "Đang xử lý" : isNew ? "Tạo mật khẩu" : "Mở nhật ký"}
+        <Button type="submit" size="lg" disabled={busy || opened || (isNew && !accepted)}>
+          {opened ? "Đã mở khoá" : busy ? "Đang xử lý" : isNew ? "Tạo mật khẩu" : "Mở nhật ký"}
         </Button>
       </form>
     </div>
