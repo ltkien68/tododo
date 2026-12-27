@@ -59,5 +59,5 @@ export function SlidingHighlight() {
     };
   }, []);
 
-  return <span ref={pill} aria-hidden hidden className="pointer-events-none absolute inset-x-1 top-0 -z-10 rounded-lg bg-muted" />;
+  return <span ref={pill} aria-hidden hidden className="pointer-events-none absolute inset-x-1 top-0 -z-10 rounded-lg bg-sidebar-accent" />;
 }

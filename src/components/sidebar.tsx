@@ -133,7 +133,7 @@ export function Sidebar({ user, onHide, className }: { user: User; onHide: () =>
 
       <nav className="relative isolate -mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 *:shrink-0">
         <SlidingHighlight />
-        <Link href="/" data-active={pathname === "/" || undefined} className={cn(row, "shrink-0 gap-2.5 px-3 font-medium hover:bg-muted/50", pathname === "/" && "hover:bg-transparent")}>
+        <Link href="/" data-active={pathname === "/" || undefined} className={cn(row, "shrink-0 gap-2.5 px-3 font-medium hover:bg-sidebar-accent/50", pathname === "/" && "hover:bg-transparent")}>
           <House className="size-[18px] text-muted-foreground" />
           Trang chủ
         </Link>
@@ -143,7 +143,7 @@ export function Sidebar({ user, onHide, className }: { user: User; onHide: () =>
           const open = openMap[s.key] ?? (isNotes ? pages.length > 0 : s.items.length > 0);
           return (
             <Collapsible key={s.key} open={open} onOpenChange={(o) => toggle(s.key, o)}>
-              <CollapsibleTrigger className={cn(row, "cursor-pointer gap-2.5 px-3 font-medium hover:bg-muted")}>
+              <CollapsibleTrigger className={cn(row, "cursor-pointer gap-2.5 px-3 font-medium hover:bg-sidebar-accent")}>
                 <s.icon className="size-[18px] text-muted-foreground" />
                 {s.label}
                 <ChevronRight className={cn("ml-auto size-4 text-muted-foreground transition-transform duration-200 ease-out", open && "rotate-90")} />
@@ -157,7 +157,7 @@ export function Sidebar({ user, onHide, className }: { user: User; onHide: () =>
                         key={i.href}
                         href={i.href}
                         data-active={active || undefined}
-                        className={cn(row, "min-w-0 gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted/50 hover:text-foreground", active && "font-medium text-foreground hover:bg-transparent")}
+                        className={cn(row, "min-w-0 gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground", active && "font-medium text-foreground hover:bg-transparent")}
                       >
                         {i.icon ? (
                           <PageIcon icon={i.icon} className="-mx-[3px] size-4 shrink-0" />
@@ -169,7 +169,7 @@ export function Sidebar({ user, onHide, className }: { user: User; onHide: () =>
                     );
                   })}
                   {s.key === "notes" && (
-                    <Link href="/ghi-chu" data-active={pathname === "/ghi-chu" || undefined} className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted/50 hover:text-foreground", pathname === "/ghi-chu" && "font-medium text-foreground hover:bg-transparent")}>
+                    <Link href="/ghi-chu" data-active={pathname === "/ghi-chu" || undefined} className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground", pathname === "/ghi-chu" && "font-medium text-foreground hover:bg-transparent")}>
                       <Plus className="size-2.5 shrink-0" />
                       Tất cả ghi chú
                     </Link>
@@ -187,7 +187,7 @@ export function Sidebar({ user, onHide, className }: { user: User; onHide: () =>
         })}
       </nav>
 
-      <AccountMenu user={user} side="top" className={cn(row, "mt-auto cursor-pointer gap-2.5 px-3 text-muted-foreground hover:bg-muted hover:text-foreground")}>
+      <AccountMenu user={user} side="top" className={cn(row, "mt-auto cursor-pointer gap-2.5 px-3 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground")}>
         <UserRound className="size-[18px] text-[#22a855]" />
         <span className="truncate">{user.name}</span>
       </AccountMenu>
