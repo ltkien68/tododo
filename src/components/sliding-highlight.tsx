@@ -5,7 +5,7 @@ import { edgesAt, placeEdges, springEdges } from "@/lib/spring";
 
 /**
  * The grey pill behind the `[data-active]` item of its parent, which must be `relative isolate`.
- * A new selection springs there; a layout change (sections opening, pages loading) just follows.
+ * Selecting a sibling springs there; other selections and layout changes (sections opening) just jump.
  */
 export function SlidingHighlight() {
   const pill = useRef<HTMLSpanElement>(null);
@@ -33,11 +33,12 @@ export function SlidingHighlight() {
       }
       const top = item.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
       const bottom = top + item.offsetHeight;
-      const isNewSelection = selected !== null && item !== selected;
+      // Only siblings spring; a jump to another group is instant, a long stretch across the sidebar stutters.
+      const isSibling = item !== selected && item.parentElement === selected?.parentElement;
       selected = item;
-      if (!isNewSelection && top === edges.start.to && bottom === edges.end.to) return;
+      if (!isSibling && top === edges.start.to && bottom === edges.end.to) return;
       stop();
-      if (isNewSelection) {
+      if (isSibling) {
         stop = springEdges(edges, top, bottom, 0.5, draw);
       } else {
         placeEdges(edges, top, bottom);
