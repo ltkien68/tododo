@@ -3,18 +3,12 @@
 import { useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { quadTone } from "@/components/task-row";
 import { DragGhost } from "@/components/views/chip";
 import { beginDrag } from "@/lib/drag";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { QUADS, type Quad, type Task } from "@/lib/types";
-
-const tone: Record<Quad, string> = {
-  do: "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
-  decide: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400",
-  delegate: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400",
-  drop: "border-foreground/15 bg-muted/60 text-muted-foreground",
-};
 
 export function MatrixView() {
   const { tasks, patch, toggle, create, setOpenId } = useStore();
@@ -77,7 +71,7 @@ export function MatrixView() {
         {(Object.keys(QUADS) as Quad[]).map((q) => {
           const ts = open.filter((t) => t.quad === q);
           return (
-            <section key={q} data-quad={q} className={cn("flex min-h-52 flex-col gap-2 rounded-2xl border p-4 transition-shadow", tone[q], over === q && "ring-2 ring-ring")}>
+            <section key={q} data-quad={q} className={cn("flex min-h-52 flex-col gap-2 rounded-2xl border p-4 transition-shadow", quadTone[q], over === q && "ring-2 ring-ring")}>
               <header className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-lg font-semibold">{QUADS[q].label}</h2>

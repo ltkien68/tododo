@@ -1,13 +1,25 @@
 "use client";
 
 import { AlarmClock, CircleGauge, ChevronRight, Clock, ListChecks, Paperclip, Repeat } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { dayOf, monthOf, todayISO } from "@/lib/date";
 import { useStore } from "@/lib/store";
-import { GROUPS, tickedOn, type Task } from "@/lib/types";
+import { GROUPS, QUADS, tickedOn, type Quad, type Task } from "@/lib/types";
 
 const dm = (d: string) => `${dayOf(d)}/${monthOf(d)}`;
+
+export const quadTone: Record<Quad, string> = {
+  do: "border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-400",
+  decide: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400",
+  delegate: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400",
+  drop: "border-foreground/15 bg-muted/60 text-muted-foreground",
+};
+
+export function QuadBadge({ quad, className }: { quad: Task["quad"]; className?: string }) {
+  return quad && <Badge variant="outline" className={cn(quadTone[quad], className)}>{QUADS[quad].label}</Badge>;
+}
 
 export function GroupDot({ group, className }: { group: Task["group"]; className?: string }) {
   return <i className={cn(group && `g-${group}`, "size-2 shrink-0 rounded-full bg-(--d)", className)} />;
@@ -88,6 +100,7 @@ export function TaskRow({ t, showDate, locked, day }: { t: Task; showDate?: bool
         <div className={cn("truncate text-[15px] transition-colors", ticked && "text-muted-foreground line-through")}>{t.title}</div>
         <TaskMeta t={t} showDate={showDate} />
       </div>
+      <QuadBadge quad={t.quad} className="ml-2" />
       <ChevronRight className="mx-3 size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
     </div>
   );

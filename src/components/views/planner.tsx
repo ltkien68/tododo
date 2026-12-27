@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { GroupDot } from "@/components/task-row";
+import { GroupDot, QuadBadge } from "@/components/task-row";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -70,6 +70,7 @@ export function PlannerView() {
           </span>
         )}
       </span>
+      <QuadBadge quad={t.quad} />
       {t.start && <span className="text-xs text-muted-foreground tabular-nums">{t.start}</span>}
       {t.endDate && t.date && !isWeek(t) && !isMonth(t) && <span className="text-xs text-muted-foreground">{daysBetween(t.endDate, t.date) + 1} ngày</span>}
     </div>
