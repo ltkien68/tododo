@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { todayISO } from "@/lib/date";
 import { CircleGauge, AlignLeft, CalendarDays, Clock, LayoutGrid, Link2, Plus, Repeat as RepeatIcon, Tag, Trash2, X } from "lucide-react";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { HoldToDelete } from "@/components/hold-to-delete";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -224,14 +225,12 @@ function Body({ t }: { t: Task }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
+            <HoldToDelete
+              onConfirm={() => {
                 setOpenId(null);
                 remove(t.id);
               }}
-            >
-              Xóa
-            </AlertDialogAction>
+            />
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

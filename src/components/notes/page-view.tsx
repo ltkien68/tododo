@@ -8,7 +8,8 @@ import dynamic from "next/dynamic";
 import { BlockEditor } from "@/components/notes/editor";
 import { usePageDrag, usePageDropOutside } from "@/components/notes/page-drag";
 import { PageIcon } from "@/components/notes/page-icon";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { HoldToDelete } from "@/components/hold-to-delete";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -167,14 +168,12 @@ export function PageView({ id }: { id: string }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
+            <HoldToDelete
+              onConfirm={() => {
                 router.push(back);
                 remove(p.id);
               }}
-            >
-              Xóa
-            </AlertDialogAction>
+            />
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

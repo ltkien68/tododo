@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { AmountInput } from "@/components/finance/shared";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { HoldToDelete } from "@/components/hold-to-delete";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -125,7 +126,7 @@ export function SavingsView() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction onClick={() => askDel && removeSaving(askDel.id)}>Xóa</AlertDialogAction>
+            <HoldToDelete onConfirm={() => { if (askDel) removeSaving(askDel.id); setAskDel(null); }} />
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

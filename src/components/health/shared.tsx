@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { History, Trash2 } from "lucide-react";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { HoldToDelete } from "@/components/hold-to-delete";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -80,7 +81,7 @@ export function HistoryCard<L extends HealthLog>({ logs, describe, onOpen }: { l
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Huỷ</AlertDialogCancel>
-            <AlertDialogAction onClick={() => (ask && removeLog(ask.id), setAsk(null))}>Xoá</AlertDialogAction>
+            <HoldToDelete onConfirm={() => (ask && removeLog(ask.id), setAsk(null))} />
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

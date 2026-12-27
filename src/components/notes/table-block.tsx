@@ -6,7 +6,8 @@ import {
   Hash, Link2, List, ListFilter, Loader, PanelRightOpen, Phone, Plus, Search, SlidersHorizontal, SquareCheck, Trash2, X, type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { HoldToDelete } from "@/components/hold-to-delete";
 import { RowPanel } from "@/components/notes/row-panel";
 import { Chip, OptionsEditor } from "@/components/notes/table-options";
 import { Button } from "@/components/ui/button";
@@ -629,15 +630,12 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Hủy</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
+            <HoldToDelete
+              onConfirm={() => {
                 confirm?.run();
                 setConfirm(null);
               }}
-            >
-              Xóa
-            </AlertDialogAction>
+            />
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
