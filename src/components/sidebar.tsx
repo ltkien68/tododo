@@ -122,7 +122,7 @@ export function Sidebar({ user }: { user: User }) {
                 {s.label}
                 <ChevronRight className={cn("ml-auto size-4 text-muted-foreground transition-transform duration-200 ease-out", open && "rotate-90")} />
               </CollapsibleTrigger>
-              <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:h-0 data-ending-style:opacity-0 data-ending-style:duration-200 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
+              <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-[280ms] ease-[cubic-bezier(0.65,0,0.35,1)] data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-[opacity]">
                 <div className="flex flex-col gap-0.5 pt-0.5 pb-1.5">
                   {s.items.map((i) => {
                     const active = i.match ? pathname.startsWith(i.match) : pathname === i.href;
