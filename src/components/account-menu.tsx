@@ -22,7 +22,7 @@ export function AccountMenu({ user, className, side, children }: { user: User; c
       <DropdownMenuContent side={side} align="start" className="w-60">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex flex-col py-2">
-          <span className="truncate text-sm font-medium text-foreground">{user.name}</span>
+          <span className="truncate text-sm font-medium text-[#22a855]">{user.name}</span>
           <span className="truncate text-xs font-normal text-muted-foreground">{user.email}</span>
         </DropdownMenuLabel>
         </DropdownMenuGroup>

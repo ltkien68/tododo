@@ -188,7 +188,7 @@ export function Sidebar({ user, onHide, className }: { user: User; onHide: () =>
       </nav>
 
       <AccountMenu user={user} side="top" className={cn(row, "mt-auto cursor-pointer gap-2.5 px-3 text-muted-foreground hover:bg-muted hover:text-foreground")}>
-        <UserRound className="size-[18px]" />
+        <UserRound className="size-[18px] text-[#22a855]" />
         <span className="truncate">{user.name}</span>
       </AccountMenu>
     </aside>
