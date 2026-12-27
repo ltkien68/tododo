@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ChevronRight, Plus, SmilePlus, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { BlockEditor } from "@/components/notes/editor";
-import { usePageDrag } from "@/components/notes/page-drag";
+import { usePageDrag, usePageDropOutside } from "@/components/notes/page-drag";
 import { PageIcon } from "@/components/notes/page-icon";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -54,7 +54,7 @@ function PageRow({ page, depth, folding }: { page: Page; depth: number; folding:
 
   return (
     <Collapsible open={open} onOpenChange={(next) => folding.setOpen(page.id, next)}>
-      <div {...props} className={cn("flex items-center rounded-lg pr-1.5 hover:bg-muted", over && "bg-muted ring-2 ring-ring")}>
+      <div {...props} data-page-row className={cn("flex items-center rounded-lg pr-1.5 hover:bg-muted", over && "bg-muted ring-2 ring-ring")}>
         <Link href={`/ghi-chu/${page.id}`} style={{ paddingLeft: ROW_PADDING_PX + depth * INDENT_PX }} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-2.5 pr-3">
           <PageIcon icon={page.icon} className="size-[18px] shrink-0" />
           <span className="truncate font-medium">{title}</span>
@@ -76,19 +76,21 @@ export function NotesHome() {
   const { pages, create } = usePages();
   const router = useRouter();
   const top = pages.filter((p) => !p.parentId);
-  const topLevel = usePageDrag(null); // the heading takes a sub-page back to the top level
+  const outside = usePageDropOutside();
   const folding = useCollapsedPages();
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6 duration-200 animate-in fade-in md:px-8 md:py-10">
-      <div className="flex items-start justify-between gap-3">
-        <h1 {...topLevel.props} className={cn("flex-1 rounded-lg text-3xl font-semibold tracking-tight", topLevel.over && "bg-muted ring-2 ring-ring")}>Ghi chú</h1>
-        <Button variant="outline" className="h-9 gap-1.5 px-3" onClick={() => router.push(`/ghi-chu/${create(null).id}`)}>
-          <Plus /> Trang mới
-        </Button>
-      </div>
-      <div className="mt-6 flex flex-col gap-0.5">
-        {top.map((p) => <PageRow key={p.id} page={p} depth={0} folding={folding} />)}
-        {top.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Chưa có trang nào. Bấm &quot;Trang mới&quot; để bắt đầu viết.</p>}
+    <div {...outside.props} className={cn("min-h-full transition-colors", outside.over && "bg-muted/40")}>
+      <div className="mx-auto max-w-3xl px-4 py-6 duration-200 animate-in fade-in md:px-8 md:py-10">
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-3xl font-semibold tracking-tight">Ghi chú</h1>
+          <Button variant="outline" className="h-9 gap-1.5 px-3" onClick={() => router.push(`/ghi-chu/${create(null).id}`)}>
+            <Plus /> Trang mới
+          </Button>
+        </div>
+        <div className="mt-6 flex flex-col gap-0.5">
+          {top.map((p) => <PageRow key={p.id} page={p} depth={0} folding={folding} />)}
+          {top.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Chưa có trang nào. Bấm &quot;Trang mới&quot; để bắt đầu viết.</p>}
+        </div>
       </div>
     </div>
   );

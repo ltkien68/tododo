@@ -44,3 +44,24 @@ export function usePageDrag(id: string | null, onReceive?: () => void) {
 
   return { over, props };
 }
+
+// A row decides for itself, even when it refuses: hovering a parent must not push its sub-page out.
+const onRow = (e: React.DragEvent) => (e.target as Element).closest("[data-page-row]") !== null;
+
+/** Everywhere around the rows takes a sub-page back to the top level. */
+export function usePageDropOutside() {
+  const { over, props } = usePageDrag(null);
+
+  return {
+    over,
+    props: {
+      onDragOver: (e: React.DragEvent) => (onRow(e) ? props.onDragLeave() : props.onDragOver(e)),
+      onDragLeave: (e: React.DragEvent) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) props.onDragLeave();
+      },
+      onDrop: (e: React.DragEvent) => {
+        if (!onRow(e)) props.onDrop(e);
+      },
+    },
+  };
+}
