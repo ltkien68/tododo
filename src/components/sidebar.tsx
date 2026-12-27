@@ -105,7 +105,7 @@ export function Sidebar({ user, onHide, className }: { user: User; onHide: () =>
   };
 
   return (
-    <aside className={cn("hidden min-h-0 flex-col gap-5 overflow-hidden border-r bg-sidebar p-3 md:flex", className)}>
+    <aside className={cn("hidden min-h-0 flex-col gap-5 overflow-hidden p-3 md:flex", className)}>
       <div className="flex items-center justify-between">
         <Link href="/" aria-label="Tododo, về trang chủ" className="flex items-baseline gap-1 rounded-lg px-3 pt-2 text-[17px] font-semibold tracking-tight outline-none transition-opacity hover:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/50">
           <Logo className="size-6 translate-y-px" />
