@@ -97,7 +97,7 @@ export function MonthGrid({ zoom, setZoom }: { zoom: number; setZoom: (f: (z: nu
                 className={cn("flex cursor-pointer flex-col overflow-hidden border-b p-1.5 transition-colors hover:bg-muted/60", i % 7 !== 6 && "border-r", dnd.over === d && "bg-muted")}
                 style={{ height: h, gap: compact ? 2 : 2 }}
               >
-                <span className={cn("mb-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold", monthOf(d) !== monthOf(cur) && "text-muted-foreground/60", d === today && "bg-primary text-primary-foreground")}>
+                <span className={cn("mb-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[13px] font-semibold", monthOf(d) !== monthOf(cur) && "text-muted-foreground/60", d === today && "bg-primary text-primary-foreground")}>
                   {dayOf(d)}
                 </span>
                 {shown.map((t) => (
@@ -105,7 +105,7 @@ export function MonthGrid({ zoom, setZoom }: { zoom: number; setZoom: (f: (z: nu
                     <Chip t={t} dnd={dnd} className={compact ? "h-2 p-0 text-[0px]" : undefined} />
                   </div>
                 ))}
-                {ts.length > shown.length && <span className="pl-1 text-[10px] leading-none text-muted-foreground">+{ts.length - shown.length}</span>}
+                {ts.length > shown.length && <span className="pl-1 text-[11px] leading-none text-muted-foreground">+{ts.length - shown.length}</span>}
               </div>
             );
           })}

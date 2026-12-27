@@ -29,7 +29,7 @@ export function TaskMeta({ t, showDate }: { t: Task; showDate?: boolean }) {
   const late = !!t.date && (t.endDate ?? t.date) < todayISO() && !t.done;
   const subsDone = t.subs.filter((s) => s.done).length;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] leading-5 text-muted-foreground empty:hidden [&_svg]:size-3.5 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] leading-5 text-muted-foreground empty:hidden [&_svg]:size-3.5 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1">
       {late && t.date && (
         <span className="text-destructive">
           <AlarmClock />
@@ -97,7 +97,7 @@ export function TaskRow({ t, showDate, locked, day }: { t: Task; showDate?: bool
         <Checkbox checked={ticked} onCheckedChange={() => toggle(t.id)} disabled={locked} aria-label="Đánh dấu xong" className="tick size-5 rounded-md after:-inset-3.5" />
       </div>
       <div className="min-w-0 flex-1 py-2">
-        <div className={cn("truncate text-[13px] transition-colors", ticked && "text-muted-foreground")}>
+        <div className={cn("truncate text-[15px] transition-colors", ticked && "text-muted-foreground")}>
           <span className="strike" data-on={ticked}>{t.title}</span>
         </div>
         <TaskMeta t={t} showDate={showDate} />

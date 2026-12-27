@@ -35,7 +35,7 @@ const textClass: Partial<Record<BlockType, string>> = {
   h1: "text-3xl md:text-3xl font-semibold tracking-tight",
   h2: "text-2xl md:text-2xl font-semibold tracking-tight",
   h3: "text-xl md:text-xl font-semibold",
-  code: "rounded-lg bg-muted px-3 py-2 font-mono text-[12px] md:text-[12px] leading-relaxed",
+  code: "rounded-lg bg-muted px-3 py-2 font-mono text-[13px] md:text-[13px] leading-relaxed",
 };
 const placeholder: Partial<Record<BlockType, string>> = { h1: "Tiêu đề 1", h2: "Tiêu đề 2", h3: "Tiêu đề 3", bullet: "Mục danh sách", number: "Mục danh sách", todo: "Việc cần làm", toggle: "Toggle", code: "Mã code" };
 

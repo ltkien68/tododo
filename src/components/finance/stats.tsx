@@ -204,9 +204,9 @@ function ByCalendar() {
               aria-label={inMonth ? `Ngày ${dayOf(d)}: xem thống kê` : undefined}
               className={cn("flex h-20 flex-col items-start gap-0.5 overflow-hidden border-b p-1.5 text-left transition-colors enabled:cursor-pointer enabled:hover:bg-muted/60 md:h-28", i % 7 !== 6 && "border-r", i >= cells.length - 7 && "border-b-0")}
             >
-              <span className={cn("mb-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold", !inMonth && "text-muted-foreground/60", d === today && "bg-primary text-primary-foreground")}>{dayOf(d)}</span>
-              {inc > 0 && <span className="max-w-full truncate text-[10px] leading-tight font-medium text-green-600 tabular-nums md:text-xs dark:text-green-400">+{short(inc)}</span>}
-              {out > 0 && <span className="max-w-full truncate text-[10px] leading-tight font-medium text-orange-500 tabular-nums md:text-xs">−{short(out)}</span>}
+              <span className={cn("mb-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[13px] font-semibold", !inMonth && "text-muted-foreground/60", d === today && "bg-primary text-primary-foreground")}>{dayOf(d)}</span>
+              {inc > 0 && <span className="max-w-full truncate text-[11px] leading-tight font-medium text-green-600 tabular-nums md:text-xs dark:text-green-400">+{short(inc)}</span>}
+              {out > 0 && <span className="max-w-full truncate text-[11px] leading-tight font-medium text-orange-500 tabular-nums md:text-xs">−{short(out)}</span>}
             </button>
           );
         })}
