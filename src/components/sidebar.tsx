@@ -71,7 +71,7 @@ export function Sidebar({ user }: { user: User }) {
 
   return (
     <aside className="hidden flex-col gap-5 overflow-y-auto border-r bg-sidebar p-3 md:flex">
-      <Link href="/" aria-label="Tododo, về trang chủ" className="flex items-baseline gap-1 self-start rounded-lg px-3 pt-2 text-[17px] font-semibold tracking-tight outline-none transition-opacity hover:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/50">
+      <Link href="/" aria-label="Tododo, về trang chủ" className="flex items-baseline gap-1 self-start rounded-lg px-3 pt-2 text-[15px] font-semibold tracking-tight outline-none transition-opacity hover:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/50">
         <Logo className="size-6 translate-y-px" />
         Tododo
       </Link>

@@ -12,7 +12,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
-const tab = "flex h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] outline-none transition-[color,scale] duration-150 active:scale-95";
+const tab = "flex h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[10px] outline-none transition-[color,scale] duration-150 active:scale-95";
 const link = "flex h-11 items-center gap-3 rounded-lg px-3 text-sm outline-none hover:bg-muted active:bg-muted";
 
 const ICONS: Record<string, LucideIcon> = {

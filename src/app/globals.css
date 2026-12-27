@@ -4,6 +4,25 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Every text size sits one step below Tailwind's default. Line heights are ratios, so they follow. */
+@theme {
+  --text-xs: 0.6875rem;
+  --text-sm: 0.75rem;
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.25rem;
+  --text-3xl: 1.5rem;
+  --text-4xl: 1.875rem;
+  --text-5xl: 2.25rem;
+}
+
+/* iOS zooms the page when a focused field is under 16px, so fields stay at 16px on touch screens. */
+@media (pointer: coarse) {
+  input, textarea, select { --text-xs: 1rem; --text-sm: 1rem; --text-base: 1rem; }
+  .tiptap { font-size: max(1rem, 1em); }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -122,7 +141,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-base text-foreground;
   }
   html {
     @apply font-sans;

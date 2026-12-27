@@ -200,7 +200,7 @@ export function HabitsView() {
             return (
               <button key={d} onClick={() => setSel(d)} aria-pressed={d === sel} className="flex flex-col items-center gap-1 rounded-xl py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted">
                 {WEEKDAYS[dow(d)]}
-                <b className={cn("grid size-9 place-items-center rounded-full text-[15px] font-semibold text-foreground", d === sel && "bg-primary text-primary-foreground", d === today && d !== sel && "ring-1 ring-foreground/40")}>{dayOf(d)}</b>
+                <b className={cn("grid size-9 place-items-center rounded-full text-[13px] font-semibold text-foreground", d === sel && "bg-primary text-primary-foreground", d === today && d !== sel && "ring-1 ring-foreground/40")}>{dayOf(d)}</b>
                 <span className="flex h-1.5 gap-0.5">
                   {todo.slice(0, 4).map((h) => (
                     <i key={h.id} className="size-1.5 rounded-full" style={{ background: colorOf(h), opacity: has(h, d) ? 1 : 0.35 }} />
@@ -256,7 +256,7 @@ export function HabitsView() {
                         disabled={!ok}
                         aria-label={`${h.name} ngày ${dayOf(d)}`}
                         aria-pressed={on}
-                        className={cn("flex h-14 flex-col items-center justify-center rounded-xl text-[11px] font-medium transition-colors", !scheduled(h, d) && "opacity-30", ok && "cursor-pointer", d === today && "border-2 border-dashed", d === sel && "ring-2 ring-foreground/30")}
+                        className={cn("flex h-14 flex-col items-center justify-center rounded-xl text-[10px] font-medium transition-colors", !scheduled(h, d) && "opacity-30", ok && "cursor-pointer", d === today && "border-2 border-dashed", d === sel && "ring-2 ring-foreground/30")}
                         style={{ background: on ? colorOf(h) : tint(h, "26"), color: on ? "#fff" : colorOf(h), borderColor: colorOf(h) }}
                       >
                         {on ? <Check className="size-4" /> : null}

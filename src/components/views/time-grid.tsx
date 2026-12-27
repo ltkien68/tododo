@@ -116,7 +116,7 @@ export function TimeGrid({ week }: { week: boolean }) {
                 className="flex flex-col items-center gap-0.5 py-2.5 text-xs text-muted-foreground"
               >
                 {WEEKDAYS[dow(d)]}
-                <b className={cn("grid size-8 place-items-center rounded-full text-[15px] font-semibold text-foreground", d === today && "bg-primary text-primary-foreground")}>{dayOf(d)}</b>
+                <b className={cn("grid size-8 place-items-center rounded-full text-[13px] font-semibold text-foreground", d === today && "bg-primary text-primary-foreground")}>{dayOf(d)}</b>
               </button>
             ))}
           </div>
@@ -138,7 +138,7 @@ export function TimeGrid({ week }: { week: boolean }) {
         <div className={wrap}>
           <div className="relative" style={{ height: HH * HOURS }}>
             {Array.from({ length: HOURS - 1 }, (_, i) => (
-              <span key={i} className="absolute right-2 -translate-y-1/2 text-[11px] text-muted-foreground" style={{ top: (i + 1) * HH }}>
+              <span key={i} className="absolute right-2 -translate-y-1/2 text-[10px] text-muted-foreground" style={{ top: (i + 1) * HH }}>
                 {pad(H0 + i + 1)}:00
               </span>
             ))}

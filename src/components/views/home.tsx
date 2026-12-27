@@ -29,10 +29,10 @@ function Panel({ title, meta, href, more, className, children }: { title: string
       <CardHeader>
         <CardTitle className="font-semibold">
           {title}
-          {meta && <span className="ml-2 text-[13px] font-normal text-muted-foreground tabular-nums">{meta}</span>}
+          {meta && <span className="ml-2 text-[12px] font-normal text-muted-foreground tabular-nums">{meta}</span>}
         </CardTitle>
         <CardAction>
-          <Link href={href} className="group relative flex items-center gap-0.5 rounded text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+          <Link href={href} className="group relative flex items-center gap-0.5 rounded text-[12px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
             <span className={cn(glide, "group-hover:translate-x-2 group-hover:scale-0 group-hover:opacity-0 group-focus-visible:translate-x-2 group-focus-visible:scale-0 group-focus-visible:opacity-0")}>{more}</span>
             <ChevronRight aria-hidden className="size-4 opacity-0" />
             {/* lớp phủ rộng bằng link để mũi tên tính được quãng đường ra giữa bằng % */}
@@ -94,8 +94,8 @@ function Habits({ today }: { today: string }) {
               <Icon className="size-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="truncate text-[15px]">{h.name}</div>
-              <div className="text-[13px] text-muted-foreground">Chuỗi {streak(h, set, today)} ngày</div>
+              <div className="truncate text-[13px]">{h.name}</div>
+              <div className="text-[12px] text-muted-foreground">Chuỗi {streak(h, set, today)} ngày</div>
             </div>
             <span className="hidden gap-[3px] sm:flex lg:hidden xl:flex" aria-hidden>
               {week.map((d) => (
@@ -188,7 +188,7 @@ function Soon({ icon: Icon, title }: { icon: LucideIcon; title: string }) {
     <Card className="flex-row items-center gap-3 rounded-2xl border border-dashed px-5 ring-0 lg:col-span-6">
       <Icon className="size-5 text-muted-foreground" />
       <h2 className="font-semibold">{title}</h2>
-      <span className="ml-auto text-[13px] text-muted-foreground">Sắp ra mắt</span>
+      <span className="ml-auto text-[12px] text-muted-foreground">Sắp ra mắt</span>
     </Card>
   );
 }
