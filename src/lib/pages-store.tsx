@@ -2,8 +2,9 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { createPage, deletePage, updatePage } from "@/app/actions";
+import { createPage, deletePage, movePage, updatePage } from "@/app/actions";
 import type { Block, Page } from "@/lib/blocks";
+import { addLink, canMove, removeLink } from "@/lib/page-tree";
 
 type Patch = { title?: string; icon?: string | null; blocks?: Block[] };
 
@@ -14,6 +15,7 @@ type Ctx = {
   setBlocks: (id: string, blocks: Block[]) => void;
   setIcon: (id: string, icon: string | null) => void;
   remove: (id: string) => void;
+  move: (id: string, parentId: string | null) => void;
 };
 
 const C = createContext<Ctx | null>(null);
@@ -85,6 +87,17 @@ export function PagesProvider({ initial, children }: { initial: Page[]; children
     run(() => deletePage(id));
   }, [run]);
 
-  const value = useMemo(() => ({ pages, create, rename, setBlocks, setIcon, remove }), [pages, create, rename, setBlocks, setIcon, remove]);
+  // Moves the page and the link to it, which lives in the parent's content.
+  const move = useCallback((id: string, parentId: string | null) => {
+    if (!canMove(pages, id, parentId)) return;
+    const from = pages.find((p) => p.id === pages.find((x) => x.id === id)?.parentId);
+    const to = pages.find((p) => p.id === parentId);
+    setPages((x) => x.map((p) => (p.id === id ? { ...p, parentId } : p)));
+    run(() => movePage(id, parentId));
+    if (from) setBlocks(from.id, removeLink(from.blocks, id));
+    if (to) setBlocks(to.id, addLink(to.blocks, id));
+  }, [pages, run, setBlocks]);
+
+  const value = useMemo(() => ({ pages, create, rename, setBlocks, setIcon, remove, move }), [pages, create, rename, setBlocks, setIcon, remove, move]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

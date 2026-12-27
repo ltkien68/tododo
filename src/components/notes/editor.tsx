@@ -7,10 +7,11 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { ChevronRight, Code2, FileText, Heading1, Heading2, Heading3, List, ListChecks, ListOrdered, Pilcrow, Plus, Table2, ToggleRight, X, type LucideIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { edit, flatten, hasText, isListType, listNumbers, MAX_INDENT, newBlock, type Block, type BlockType } from "@/lib/blocks";
+import { edit, flatten, hasText, isListType, listNumbers, MAX_INDENT, newBlock, type Block, type BlockType, type Page } from "@/lib/blocks";
 import { usePages } from "@/lib/pages-store";
 import { pasteBlocks } from "@/lib/paste";
 import { PageIcon } from "@/components/notes/page-icon";
+import { usePageDrag } from "@/components/notes/page-drag";
 import { RichText, type Caret } from "@/components/notes/rich-text";
 import { TableBlock } from "@/components/notes/table-block";
 import { emptyTable } from "@/lib/table";
@@ -75,6 +76,16 @@ function useEnv() {
       env.set(edit(env.root, id, (b) => [{ ...b, ...patch }]));
     },
   };
+}
+
+function PageLink({ page }: { page: Page }) {
+  const { over, props } = usePageDrag(page.id);
+  return (
+    <Link href={`/ghi-chu/${page.id}`} {...props} className={cn("my-0.5 flex items-center gap-2 rounded-lg px-2 py-1.5 font-medium hover:bg-muted", over && "bg-muted ring-2 ring-ring")}>
+      <PageIcon icon={page.icon} className="size-[18px] shrink-0" />
+      <span className="truncate">{page.title || "Chưa đặt tên"}</span>
+    </Link>
+  );
 }
 
 export function BlockEditor({ pageId, blocks, onChange }: { pageId: string; blocks: Block[]; onChange: (b: Block[]) => void }) {
@@ -237,10 +248,7 @@ function Row({ b, number }: { b: Block; number?: number }) {
   if (b.type === "page") {
     const p = pages.find((x) => x.id === b.pageId);
     return p ? (
-      <Link href={`/ghi-chu/${p.id}`} className="my-0.5 flex items-center gap-2 rounded-lg px-2 py-1.5 font-medium hover:bg-muted">
-        <PageIcon icon={p.icon} className="size-[18px] shrink-0" />
-        <span className="truncate">{p.title || "Chưa đặt tên"}</span>
-      </Link>
+      <PageLink page={p} />
     ) : (
       <div className="flex items-center gap-2 px-2 py-1.5 text-sm text-muted-foreground">
         <FileText className="size-[18px]" /> Trang đã bị xóa

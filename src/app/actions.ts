@@ -203,6 +203,22 @@ export async function updatePage(pageId: string, patch: { title?: string; icon?:
   await db.update(page).set(set).where(and(eq(page.id, id(pageId)), eq(page.userId, userId)));
 }
 
+export async function movePage(pageId: string, parentId: string | null) {
+  const userId = await me();
+  const moved = id(pageId);
+  const target = parentId === null ? null : id(parentId);
+  const rows = await db.select({ id: page.id, parentId: page.parentId }).from(page).where(eq(page.userId, userId));
+  const parents = new Map(rows.map((r) => [r.id, r.parentId]));
+  if (!parents.has(moved) || (target && !parents.has(target))) throw new Error("Not found");
+  // A page inside itself would drop out of the tree for good.
+  const seen = new Set<string>();
+  for (let at = target; at && !seen.has(at); at = parents.get(at) ?? null) {
+    if (at === moved) throw new Error("Invalid value");
+    seen.add(at);
+  }
+  await db.update(page).set({ parentId: target }).where(and(eq(page.id, moved), eq(page.userId, userId)));
+}
+
 export async function deletePage(pageId: string) {
   const userId = await me();
   await db.delete(page).where(and(eq(page.id, id(pageId)), eq(page.userId, userId)));
