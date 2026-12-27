@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, BookHeart, BookOpen, ChevronRight, FileText, Plus, type LucideIcon } from "lucide-react";
+import { BookHeart, BookOpen, ChevronRight, FileText, Plus, type LucideIcon } from "lucide-react";
 import { Bar, BarChart, XAxis, YAxis } from "recharts";
 import { TaskRow } from "@/components/task-row";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,11 +34,8 @@ function Panel({ title, meta, href, more, className, children }: { title: string
         </CardTitle>
         <CardAction>
           <Link href={href} className="group grid place-items-center rounded text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
-            <span className={cn(swap, "flex items-center gap-0.5 group-hover:translate-x-2 group-hover:opacity-0 group-hover:blur-[2px] group-focus-visible:translate-x-2 group-focus-visible:opacity-0 group-focus-visible:blur-[2px]")}>
-              {more}
-              <ChevronRight className="size-4" />
-            </span>
-            <ArrowRight
+            <span className={cn(swap, "group-hover:translate-x-2 group-hover:opacity-0 group-hover:blur-[2px] group-focus-visible:translate-x-2 group-focus-visible:opacity-0 group-focus-visible:blur-[2px]")}>{more}</span>
+            <ChevronRight
               aria-hidden
               className={cn(swap, "size-5 -translate-x-2 opacity-0 blur-[2px] group-hover:translate-x-0 group-hover:opacity-100 group-hover:blur-none group-focus-visible:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:blur-none")}
             />
