@@ -7,7 +7,7 @@ export const OPTION_COLORS = ["gray", "blue", "green", "yellow", "red", "purple"
 export type OptionColor = (typeof OPTION_COLORS)[number];
 export type Option = { name: string; color: OptionColor };
 
-export type Column = { id: string; name: string; type: ColType; options?: Option[]; hidden?: boolean };
+export type Column = { id: string; name: string; type: ColType; options?: Option[]; hidden?: boolean; width?: number };
 export const FILTER_OPS = ["contains", "eq", "gt", "lt", "empty", "filled"] as const;
 export type FilterOp = (typeof FILTER_OPS)[number];
 export type Filter = { col: string; op: FilterOp; value: string };
@@ -15,7 +15,7 @@ export type Sort = { col: string; dir: "asc" | "desc" };
 
 export type TableData = { cols: Column[]; rows: string[][] };
 
-export const LIMITS = { rows: 200, cols: 30, options: 100, optionName: 100, filters: 20 };
+export const LIMITS = { rows: 200, cols: 30, options: 100, optionName: 100, filters: 20, minWidth: 80, maxWidth: 800 };
 
 const STATUS_OPTIONS: Option[] = [
   { name: "Chưa bắt đầu", color: "gray" },
@@ -27,6 +27,12 @@ const hasOptions = (type: ColType) => type === "select" || type === "multi" || t
 
 /** A multi-select cell holds one option name per line. */
 export const cellValues = (cell: string) => cell.split("\n").filter(Boolean);
+
+/** Column width in pixels, kept inside the limits; undefined means the default. */
+export const clampWidth = (width: number) => (Number.isFinite(width) ? Math.round(Math.min(Math.max(width, LIMITS.minWidth), LIMITS.maxWidth)) : undefined);
+
+/** The first column names the row, so it starts a little wider. */
+export const columnWidth = (col: Column, at: number) => col.width ?? (at === 0 ? 176 : 144);
 
 export function newColumn(name: string, type: ColType = "text"): Column {
   const col: Column = { id: crypto.randomUUID(), name, type };
@@ -50,6 +56,7 @@ const patchColumn = (t: TableData, id: string, patch: Partial<Column>): TableDat
 
 export const renameColumn = (t: TableData, id: string, name: string) => patchColumn(t, id, { name });
 export const setHidden = (t: TableData, id: string, hidden: boolean) => patchColumn(t, id, { hidden });
+export const setWidth = (t: TableData, id: string, width: number) => patchColumn(t, id, { width: clampWidth(width) });
 export const addColumn = (t: TableData, col: Column): TableData => ({ cols: [...t.cols, col], rows: t.rows.map((r) => [...r, ""]) });
 
 export const removeColumn = (t: TableData, id: string): TableData => {

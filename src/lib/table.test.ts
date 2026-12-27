@@ -1,6 +1,6 @@
 // run: npx tsx src/lib/table.test.ts
 import assert from "node:assert/strict";
-import { changeType, moveColumn, removeColumn, removeOption, toTable, visibleRows } from "./table";
+import { changeType, moveColumn, removeColumn, removeOption, toTable, visibleRows, clampWidth, LIMITS, setWidth } from "./table";
 
 // old tables: first row becomes the column names
 const old = toTable({ rows: [["Tên", "Điểm"], ["b", "10"], ["a", "9"], ["c", ""]] });
@@ -23,4 +23,10 @@ assert.deepEqual(removeColumn(old, "c1").rows, [["b"], ["a"], ["c"]]);
 const three = toTable({ rows: [["a", "b", "c"], ["1", "2", "3"]] });
 assert.deepEqual(moveColumn(three, 2, 1).rows, [["1", "3", "2"]]);
 assert.equal(moveColumn(three, 0, 1), three);
+const wide = setWidth(old, "c1", 250.6);
+assert.equal(wide.cols[1].width, 251);
+assert.equal(setWidth(old, "c1", 5).cols[1].width, LIMITS.minWidth);
+assert.equal(setWidth(old, "c1", 9999).cols[1].width, LIMITS.maxWidth);
+assert.equal(clampWidth(Number("x")), undefined);
+assert.equal(changeType(wide, "c1", "select").cols[1].width, 251);
 console.log("ok");

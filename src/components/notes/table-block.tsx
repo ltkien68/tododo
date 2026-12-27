@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   AlignLeft, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, AtSign, Calendar, ChevronRight, CircleChevronDown, ExternalLink, Eye, EyeOff, GripVertical,
   Hash, Link2, List, ListFilter, Loader, Phone, Plus, Search, SlidersHorizontal, SquareCheck, Trash2, X, type LucideIcon,
@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Block } from "@/lib/blocks";
 import {
-  addColumn, addOption, cellValues, changeType, COL_TYPES, LIMITS, moveColumn, newColumn, removeColumn, removeOption, renameColumn, setHidden, toTable, visibleRows,
+  addColumn, addOption, cellValues, changeType, clampWidth, COL_TYPES, columnWidth, LIMITS, moveColumn, newColumn, removeColumn, removeOption, renameColumn, setHidden, setWidth, toTable, visibleRows,
   type ColType, type Column, type Filter, type FilterOp, type OptionColor, type Sort, type TableData,
 } from "@/lib/table";
 import { normalizeUrl } from "@/lib/url";
@@ -57,6 +57,51 @@ const CHIP: Record<OptionColor, string> = {
 
 const colLabel = (c: Column) => c.name || "Cột chưa đặt tên";
 
+const ADD_COLUMN_WIDTH = 36;
+const KEY_STEP = 16;
+
+/** The draggable right edge of a column header. `onResize` previews, `onCommit` saves. */
+function ResizeHandle({ label, width, onResize, onCommit }: { label: string; width: number; onResize: (width: number | null) => void; onCommit: (width: number) => void }) {
+  const start = useRef<{ x: number; width: number } | null>(null);
+  const widthAt = (clientX: number) => clampWidth(start.current!.width + clientX - start.current!.x)!;
+  const stop = () => {
+    start.current = null;
+    onResize(null);
+  };
+
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={`Độ rộng cột ${label}`}
+      aria-valuenow={width}
+      aria-valuemin={LIMITS.minWidth}
+      aria-valuemax={LIMITS.maxWidth}
+      tabIndex={0}
+      className="absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize touch-none outline-none after:absolute after:inset-y-0 after:left-[3px] after:w-0.5 after:bg-ring after:opacity-0 after:transition-opacity hover:after:opacity-100 focus-visible:after:opacity-100 active:after:opacity-100"
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault(); // no text selection while dragging
+        e.currentTarget.setPointerCapture(e.pointerId);
+        start.current = { x: e.clientX, width };
+      }}
+      onPointerMove={(e) => start.current && onResize(widthAt(e.clientX))}
+      onPointerUp={(e) => {
+        if (!start.current) return;
+        const next = widthAt(e.clientX);
+        if (next !== start.current.width) onCommit(next);
+        stop();
+      }}
+      onPointerCancel={stop}
+      onKeyDown={(e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        onCommit(width + (e.key === "ArrowRight" ? KEY_STEP : -KEY_STEP));
+      }}
+    />
+  );
+}
+
 function Choice<T extends string>({ value, items, onChange, label }: { value: T; items: Record<T, string>; onChange: (v: T) => void; label: string }) {
   return (
     <Select value={value} items={items} onValueChange={(v) => v && onChange(v as T)}>
@@ -76,7 +121,7 @@ function Choice<T extends string>({ value, items, onChange, label }: { value: T;
 
 function Chip({ col, name }: { col: Column; name: string }) {
   const color = col.options?.find((o) => o.name === name)?.color ?? "gray";
-  return <Badge variant="secondary" className={cn("max-w-48 justify-start", CHIP[color])}>{name}</Badge>;
+  return <Badge variant="secondary" className={cn("max-w-full justify-start", CHIP[color])}>{name}</Badge>;
 }
 
 function OptionCell({ col, value, label, onChange, onTable }: { col: Column; value: string; label: string; onChange: (v: string) => void; onTable: (fn: (t: TableData) => TableData) => void }) {
@@ -339,6 +384,9 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
 
   const shownCols = cols.map((c, at) => ({ c, at })).filter(({ c }) => !c.hidden);
   const shownRows = visibleRows(table, filters, sort, query ?? "");
+  const [resizing, setResizing] = useState<{ id: string; width: number } | null>(null);
+  const widthOf = (col: Column, at: number) => (resizing?.id === col.id ? resizing.width : columnWidth(col, at));
+  const tableWidth = shownCols.reduce((sum, { c, at }) => sum + widthOf(c, at), ADD_COLUMN_WIDTH);
 
   // Spread the whole table each time: it also upgrades tables saved in the header-row format.
   const save = (next: TableData, extra?: Partial<Block>) => onChange({ cols: next.cols, rows: next.rows, ...extra });
@@ -437,11 +485,12 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
       </div>
 
       <div className="border-y">
-        <Table>
+        {/* Fixed layout keeps each column at its set width; the last column takes whatever room is left. */}
+        <Table className="table-fixed" style={{ width: tableWidth, minWidth: "100%" }}>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               {shownCols.map(({ c, at }) => (
-                <TableHead key={c.id} className={cn("h-9 border-r p-0", at === 0 ? "min-w-44" : "min-w-36")}>
+                <TableHead key={c.id} className="relative h-9 border-r p-0" style={{ width: widthOf(c, at) }}>
                   <ColumnHead
                     table={table}
                     at={at}
@@ -450,9 +499,15 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
                     onFilter={() => addFilter(c)}
                     onDelete={() => setConfirm({ title: `Xóa cột "${colLabel(c)}"?`, run: () => save(removeColumn(table, c.id)) })}
                   />
+                  <ResizeHandle
+                    label={colLabel(c)}
+                    width={widthOf(c, at)}
+                    onResize={(width) => setResizing(width === null ? null : { id: c.id, width })}
+                    onCommit={(width) => save(setWidth(table, c.id, width))}
+                  />
                 </TableHead>
               ))}
-              <TableHead className="h-9 w-9 p-0">
+              <TableHead className="h-9 p-0">
                 <AddColumn disabled={cols.length >= LIMITS.cols} onAdd={(name, type) => save(addColumn(table, newColumn(name, type)))} />
               </TableHead>
             </TableRow>
@@ -464,7 +519,7 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
                   const label = `${colLabel(c)}, dòng ${ri + 1}`;
                   const value = rows[ri][at] ?? "";
                   return (
-                    <TableCell key={c.id} className="border-r p-0">
+                    <TableCell key={c.id} className="overflow-hidden border-r p-0 whitespace-normal">
                       {c.options && (c.type === "select" || c.type === "multi" || c.type === "status") ? (
                         <OptionCell col={c} value={value} label={label} onChange={(v) => save(setCell(cellValues(v).reduce((t, name) => addOption(t, c.id, name), table), ri, at, v))} onTable={(fn) => save(fn(table))} />
                       ) : (
@@ -473,7 +528,7 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
                     </TableCell>
                   );
                 })}
-                <TableCell className="w-9 p-0 text-center">
+                <TableCell className="p-0 pl-0.5">
                   <Button
                     variant="ghost"
                     size="icon-sm"
