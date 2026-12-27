@@ -10,6 +10,7 @@ import type { Task } from "@/lib/types";
 import type { Page } from "@/lib/blocks";
 import { FinanceProvider } from "@/lib/finance-store";
 import { HabitsProvider } from "@/lib/habits-store";
+import { HealthProvider } from "@/lib/health-store";
 import { PagesProvider } from "@/lib/pages-store";
 
 export function Shell({ initial, pages, user, children }: { initial: Task[]; pages: Page[]; user: User; children: React.ReactNode }) {
@@ -18,6 +19,7 @@ export function Shell({ initial, pages, user, children }: { initial: Task[]; pag
       <PagesProvider initial={pages}>
       <FinanceProvider>
       <HabitsProvider>
+      <HealthProvider>
       <div className="grid h-dvh md:grid-cols-[256px_1fr]">
         <Sidebar user={user} />
         <main className="min-w-0 overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0">{children}</main>
@@ -25,6 +27,7 @@ export function Shell({ initial, pages, user, children }: { initial: Task[]; pag
       <MobileTabs user={user} />
       <TaskSheet />
       <Calculator />
+      </HealthProvider>
       </HabitsProvider>
       </FinanceProvider>
       </PagesProvider>

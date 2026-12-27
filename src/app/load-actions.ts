@@ -7,6 +7,7 @@ import { getSession } from "@/lib/auth";
 import type { Block } from "@/lib/blocks";
 import { loadFinance } from "@/lib/finance-load";
 import { loadHabits } from "@/lib/habits-load";
+import { loadHealth } from "@/lib/health-load";
 
 // Reads the client asks for when a section is first opened, so the app shell does not wait for them.
 async function me() {
@@ -21,6 +22,10 @@ export async function fetchFinance() {
 
 export async function fetchHabits() {
   return loadHabits(await me());
+}
+
+export async function fetchHealth() {
+  return loadHealth(await me());
 }
 
 export async function fetchPageBlocks(pageId: string) {

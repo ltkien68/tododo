@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTheme } from "next-themes";
-import { BookHeart, CalendarCheck, Heart, Mail, ScrollText, CalendarDays, CalendarPlus, ChartColumn, ChartPie, House, KeyRound, Landmark, LayoutGrid, ListTodo, LogOut, Menu, Moon, NotebookPen, PiggyBank, Receipt, Repeat, Search, Sun, type LucideIcon } from "lucide-react";
+import { BookHeart, CalendarCheck, CalendarHeart, Heart, Scale, Mail, ScrollText, CalendarDays, CalendarPlus, ChartColumn, ChartPie, House, KeyRound, Landmark, LayoutGrid, ListTodo, LogOut, Menu, Moon, NotebookPen, PiggyBank, Receipt, Repeat, Search, Sun, type LucideIcon } from "lucide-react";
 import type { User } from "@/components/account-menu";
 import { PasswordDialog } from "@/components/password-dialog";
 import { SECTIONS, type Item } from "@/components/sidebar";
@@ -21,6 +21,8 @@ const ICONS: Record<string, LucideIcon> = {
   "/lich": CalendarDays,
   "/ma-tran": LayoutGrid,
   "/habits": Repeat,
+  "/suc-khoe": CalendarHeart,
+  "/suc-khoe/bmi": Scale,
   "/ghi-chu": NotebookPen,
   "/nhat-ky": BookHeart,
   "/nhat-ky/thu-tay": Mail,

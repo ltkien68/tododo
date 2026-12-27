@@ -4,7 +4,7 @@ import { Logo } from "@/components/logo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookHeart, BookOpen, ChevronRight, House, ListTodo, NotebookPen, Plus, Repeat, Search, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import { BookHeart, BookOpen, ChevronRight, HeartPulse, House, ListTodo, NotebookPen, Plus, Repeat, Search, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { AccountMenu, type User } from "@/components/account-menu";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
@@ -31,6 +31,16 @@ export const SECTIONS: Sec[] = [
     ],
   },
   { key: "habits", label: "Thói quen", icon: Repeat, soon: "#af52de", items: [{ href: "/habits", label: "Thói quen", color: "#ff9500" }] },
+  {
+    key: "health",
+    label: "Sức khoẻ",
+    icon: HeartPulse,
+    soon: "#ff2d55",
+    items: [
+      { href: "/suc-khoe", label: "Chu kỳ", color: "#ff2d55" },
+      { href: "/suc-khoe/bmi", label: "BMI", color: "#30b0c7" },
+    ],
+  },
   { key: "books", label: "Sách", icon: BookOpen, soon: "#ff2d55", items: [] },
   { key: "notes", label: "Ghi chú", icon: NotebookPen, soon: "#ffcc00", items: [] },
   { key: "diary", label: "Nhật ký", icon: BookHeart, soon: "#5ac8fa",

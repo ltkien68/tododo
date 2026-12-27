@@ -2,11 +2,12 @@
 
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { attachment, debt, diaryEntry, diaryKey, habit, habitCheck, debtPayment, financeSetting, page, saving, savingEntry, subtask, task, txn } from "@/db/schema";
+import { attachment, debt, diaryEntry, diaryKey, habit, habitCheck, healthLog, debtPayment, financeSetting, page, saving, savingEntry, subtask, task, txn } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { todayISO } from "@/lib/date";
 import { DIARY_KINDS, isWritable, type SealedEntry } from "@/lib/diary";
 import type { WrappedKey } from "@/lib/diary-crypto";
+import { parseEntry, type HealthEntry } from "@/lib/health";
 import { normalizeUrl } from "@/lib/url";
 import { GROUPS, QUADS, REPEATS, type TaskPatch } from "@/lib/types";
 import { CATS, MAX_AMOUNT, type Debt, type Entry, type Payment, type Saving, type Txn } from "@/lib/finance";
@@ -350,6 +351,16 @@ export async function uncheckHabit(habitId: string, day: string) {
   const userId = await me();
   onlyToday(day);
   await db.delete(habitCheck).where(and(eq(habitCheck.habitId, id(habitId)), eq(habitCheck.date, reqDate(day)), eq(habitCheck.userId, userId)));
+}
+
+/* Health */
+export async function addHealthLog(logId: string, entry: HealthEntry) {
+  const userId = await me();
+  await db.insert(healthLog).values({ ...parseEntry(entry), id: id(logId), userId }).onConflictDoNothing();
+}
+export async function deleteHealthLog(logId: string) {
+  const userId = await me();
+  await db.delete(healthLog).where(and(eq(healthLog.id, id(logId)), eq(healthLog.userId, userId)));
 }
 
 /* Diary: everything arrives already encrypted. */

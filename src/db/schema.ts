@@ -250,3 +250,16 @@ export const diaryEntry = pgTable(
     uniqueIndex("diary_entry_day_idx").on(t.userId, t.kind, t.date).where(sql`${t.kind} <> 'letter'`),
   ],
 );
+
+/* Health calculator history. Only the inputs are stored, results are recomputed (src/lib/health.ts). */
+export const healthLog = pgTable(
+  "health_log",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // cycle | body
+    input: jsonb("input").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("health_log_user_idx").on(t.userId, t.createdAt)],
+);
