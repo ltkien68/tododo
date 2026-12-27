@@ -14,6 +14,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import type { Page } from "@/lib/blocks";
+import { Loading } from "@/components/loading";
 import { usePages } from "@/lib/pages-store";
 import { cn, COLLAPSE_SLIDE } from "@/lib/utils";
 
@@ -97,11 +98,16 @@ export function NotesHome() {
 }
 
 export function PageView({ id }: { id: string }) {
-  const { pages, rename, setBlocks, setIcon, remove } = usePages();
+  const { pages, rename, setBlocks, setIcon, loadBlocks, remove } = usePages();
   const [picking, setPicking] = useState(false);
   const router = useRouter();
   const [ask, setAsk] = useState(false);
   const p = pages.find((x) => x.id === id);
+  const unloaded = !!p && !p.blocks;
+  useEffect(() => {
+    // a failed load has already been reported by loadBlocks
+    if (unloaded) loadBlocks(id).catch(() => {});
+  }, [id, unloaded, loadBlocks]);
   if (!p) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10 text-center text-sm text-muted-foreground">
@@ -152,7 +158,7 @@ export function PageView({ id }: { id: string }) {
         className="mb-3 min-h-0 resize-none border-0 bg-transparent px-2 py-1 text-4xl leading-tight font-bold tracking-tight shadow-none ring-0 focus-visible:ring-0 md:text-4xl dark:bg-transparent"
       />
       {/* key: remount so focus state never leaks between pages */}
-      <BlockEditor key={p.id} pageId={p.id} blocks={p.blocks} onChange={(b) => setBlocks(p.id, b)} />
+      {p.blocks ? <BlockEditor key={p.id} pageId={p.id} blocks={p.blocks} onChange={(b) => setBlocks(p.id, b)} /> : <Loading />}
       <AlertDialog open={ask} onOpenChange={setAsk}>
         <AlertDialogContent>
           <AlertDialogHeader>

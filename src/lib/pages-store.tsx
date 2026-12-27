@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { createPage, deletePage, movePage, updatePage } from "@/app/actions";
+import { fetchPageBlocks } from "@/app/load-actions";
 import type { Block, Page } from "@/lib/blocks";
 import { addLink, canMove, removeLink } from "@/lib/page-tree";
 
@@ -14,6 +15,7 @@ type Ctx = {
   rename: (id: string, title: string) => void;
   setBlocks: (id: string, blocks: Block[]) => void;
   setIcon: (id: string, icon: string | null) => void;
+  loadBlocks: (id: string) => Promise<Block[]>;
   remove: (id: string) => void;
   move: (id: string, parentId: string | null) => void;
 };
@@ -30,6 +32,30 @@ export function PagesProvider({ initial, children }: { initial: Page[]; children
   // Server calls run one after another so a page is always created before it is saved.
   const run = useCallback((fn: () => Promise<unknown>) => {
     queue.current = queue.current.then(fn).catch(() => toast.error("Không lưu được, hãy tải lại trang"));
+  }, []);
+
+  // Content is fetched once per page; an edit made without it would overwrite what is stored.
+  const contents = useRef(new Map<string, Block[]>());
+  const fetching = useRef(new Map<string, Promise<Block[]>>());
+  const loadBlocks = useCallback((id: string) => {
+    const have = contents.current.get(id);
+    if (have) return Promise.resolve(have);
+    let request = fetching.current.get(id);
+    if (!request) {
+      request = fetchPageBlocks(id)
+        .then((blocks) => {
+          contents.current.set(id, blocks);
+          setPages((x) => x.map((p) => (p.id === id ? { ...p, blocks } : p)));
+          return blocks;
+        })
+        .catch((error) => {
+          toast.error("Không tải được trang, hãy tải lại trang");
+          throw error;
+        })
+        .finally(() => fetching.current.delete(id));
+      fetching.current.set(id, request);
+    }
+    return request;
   }, []);
 
   const save = useCallback(
@@ -51,6 +77,7 @@ export function PagesProvider({ initial, children }: { initial: Page[]; children
   const create = useCallback(
     (parentId: string | null) => {
       const p: Page = { id: crypto.randomUUID(), parentId, title: "", blocks: [{ id: crypto.randomUUID(), type: "p", text: "" }], updatedAt: new Date().toISOString() };
+      contents.current.set(p.id, p.blocks!);
       setPages((x) => [...x, p]);
       run(() => createPage({ id: p.id, parentId, title: "" }));
       return p;
@@ -62,6 +89,7 @@ export function PagesProvider({ initial, children }: { initial: Page[]; children
     save(id, { title });
   }, [save]);
   const setBlocks = useCallback((id: string, blocks: Block[]) => {
+    contents.current.set(id, blocks);
     setPages((x) => x.map((p) => (p.id === id ? { ...p, blocks, updatedAt: new Date().toISOString() } : p)));
     save(id, { blocks });
   }, [save]);
@@ -94,10 +122,11 @@ export function PagesProvider({ initial, children }: { initial: Page[]; children
     const to = pages.find((p) => p.id === parentId);
     setPages((x) => x.map((p) => (p.id === id ? { ...p, parentId } : p)));
     run(() => movePage(id, parentId));
-    if (from) setBlocks(from.id, removeLink(from.blocks, id));
-    if (to) setBlocks(to.id, addLink(to.blocks, id));
-  }, [pages, run, setBlocks]);
+    // a failed load has already been reported by loadBlocks
+    if (from) loadBlocks(from.id).then((blocks) => setBlocks(from.id, removeLink(blocks, id)), () => {});
+    if (to) loadBlocks(to.id).then((blocks) => setBlocks(to.id, addLink(blocks, id)), () => {});
+  }, [pages, run, loadBlocks, setBlocks]);
 
-  const value = useMemo(() => ({ pages, create, rename, setBlocks, setIcon, remove, move }), [pages, create, rename, setBlocks, setIcon, remove, move]);
+  const value = useMemo(() => ({ pages, create, rename, setBlocks, setIcon, loadBlocks, remove, move }), [pages, create, rename, setBlocks, setIcon, loadBlocks, remove, move]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

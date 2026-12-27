@@ -1,12 +1,16 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import * as api from "@/app/actions";
+import { fetchHabits } from "@/app/load-actions";
+import { useLoadOnce } from "@/lib/use-load-once";
 import { nowMinutes } from "@/lib/date";
-import type { Check, Habit, HabitData } from "@/lib/habits";
+import type { Check, Habit } from "@/lib/habits";
 
 type Ctx = {
+  ready: boolean;
+  load: () => void;
   habits: Habit[];
   checks: Check[];
   saveHabit: (h: Habit) => void;
@@ -16,11 +20,21 @@ type Ctx = {
 };
 
 const C = createContext<Ctx | null>(null);
-export const useHabits = () => useContext(C)!;
+/** Using the store is what loads it. */
+export function useHabits() {
+  const store = useContext(C)!;
+  const { load } = store;
+  useEffect(() => load(), [load]);
+  return store;
+}
 
-export function HabitsProvider({ initial, children }: { initial: HabitData; children: React.ReactNode }) {
-  const [habits, setHabits] = useState(initial.habits);
-  const [checks, setChecks] = useState(initial.checks);
+export function HabitsProvider({ children }: { children: React.ReactNode }) {
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [checks, setChecks] = useState<Check[]>([]);
+  const { ready, load } = useLoadOnce(fetchHabits, (d) => {
+    setHabits(d.habits);
+    setChecks(d.checks);
+  });
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const run = useCallback((fn: () => Promise<unknown>) => {
     queue.current = queue.current.then(fn).catch(() => toast.error("Không lưu được, hãy tải lại trang"));
@@ -64,6 +78,6 @@ export function HabitsProvider({ initial, children }: { initial: HabitData; chil
     },
     [checks, run],
   );
-  const value = useMemo(() => ({ habits, checks, saveHabit, removeHabit, toggle, reorder }), [habits, checks, saveHabit, removeHabit, toggle, reorder]);
+  const value = useMemo(() => ({ ready, load, habits, checks, saveHabit, removeHabit, toggle, reorder }), [ready, load, habits, checks, saveHabit, removeHabit, toggle, reorder]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

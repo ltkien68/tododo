@@ -18,7 +18,8 @@ export type Block = {
   pageId?: string; // page link
 };
 
-export type Page = { id: string; parentId: string | null; title: string; icon?: string | null; blocks: Block[]; updatedAt: string };
+export type Page = { id: string; parentId: string | null; title: string; icon?: string | null; blocks?: Block[]; peek?: string; updatedAt: string };
+// `blocks` is absent until the page's content has been fetched; `peek` is its first line until then.
 
 export const BLOCK_TYPES: BlockType[] = ["p", "h1", "h2", "h3", "bullet", "number", "todo", "toggle", "code", "table", "page"];
 export const hasText = (b: Block) => b.type !== "table" && b.type !== "page";

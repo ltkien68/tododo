@@ -1,12 +1,16 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import * as api from "@/app/actions";
+import { fetchFinance } from "@/app/load-actions";
+import { useLoadOnce } from "@/lib/use-load-once";
 import { todayISO } from "@/lib/date";
-import type { Debt, Entry, Money, Payment, Saving, Txn } from "@/lib/finance";
+import type { Debt, Entry, Payment, Saving, Txn } from "@/lib/finance";
 
 type Ctx = {
+  ready: boolean;
+  load: () => void;
   txns: Txn[];
   limit: number | null;
   month: string; // first day of the month shown, YYYY-MM-01
@@ -31,17 +35,32 @@ type Ctx = {
 };
 
 const C = createContext<Ctx | null>(null);
-export const useFinance = () => useContext(C)!;
+/** Using the store is what loads it. */
+export function useFinance() {
+  const store = useContext(C)!;
+  const { load } = store;
+  useEffect(() => load(), [load]);
+  return store;
+}
 
-export function FinanceProvider({ initial, children }: { initial: Money; children: React.ReactNode }) {
-  const [txns, setTxns] = useState(initial.txns);
-  const [limit, setLimitState] = useState(initial.limit);
-  const [need, setNeedState] = useState(initial.need);
-  const [debts, setDebts] = useState(initial.debts);
-  const [payments, setPayments] = useState(initial.payments);
-  const [savings, setSavings] = useState(initial.savings);
-  const [entries, setEntries] = useState(initial.entries);
+export function FinanceProvider({ children }: { children: React.ReactNode }) {
+  const [txns, setTxns] = useState<Txn[]>([]);
+  const [limit, setLimitState] = useState<number | null>(null);
+  const [need, setNeedState] = useState<number | null>(null);
+  const [debts, setDebts] = useState<Debt[]>([]);
+  const [payments, setPayments] = useState<Payment[]>([]);
+  const [savings, setSavings] = useState<Saving[]>([]);
+  const [entries, setEntries] = useState<Entry[]>([]);
   const [month, setMonth] = useState(`${todayISO().slice(0, 8)}01`);
+  const { ready, load } = useLoadOnce(fetchFinance, (d) => {
+    setTxns(d.txns);
+    setLimitState(d.limit);
+    setNeedState(d.need);
+    setDebts(d.debts);
+    setPayments(d.payments);
+    setSavings(d.savings);
+    setEntries(d.entries);
+  });
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const run = useCallback((fn: () => Promise<unknown>) => {
     queue.current = queue.current.then(fn).catch(() => toast.error("Không lưu được, hãy tải lại trang"));
@@ -119,6 +138,6 @@ export function FinanceProvider({ initial, children }: { initial: Money; childre
     }),
     [run, debts, payments, savings, entries],
   );
-  const value = useMemo(() => ({ txns, limit, need, setNeed, month, setMonth, save, remove, setLimit, debts, payments, savings, entries, ...more }), [txns, limit, need, setNeed, month, save, remove, setLimit, debts, payments, savings, entries, more]);
+  const value = useMemo(() => ({ ready, load, txns, limit, need, setNeed, month, setMonth, save, remove, setLimit, debts, payments, savings, entries, ...more }), [ready, load, txns, limit, need, setNeed, month, save, remove, setLimit, debts, payments, savings, entries, more]);
   return <C.Provider value={value}>{children}</C.Provider>;
 }

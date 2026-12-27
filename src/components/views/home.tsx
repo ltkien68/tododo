@@ -19,7 +19,7 @@ import { useHabits } from "@/lib/habits-store";
 import { usePages } from "@/lib/pages-store";
 import { PageIcon } from "@/components/notes/page-icon";
 import { parseInline } from "@/lib/inline";
-import type { Block } from "@/lib/blocks";
+import type { Page } from "@/lib/blocks";
 import { useStore } from "@/lib/store";
 import { tickedOn } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -80,13 +80,13 @@ function Tasks({ today }: { today: string }) {
 }
 
 function Habits({ today }: { today: string }) {
-  const { habits, checks, toggle } = useHabits();
+  const { ready, habits, checks, toggle } = useHabits();
   const list = habits.filter((h) => scheduled(h, today));
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart(today), i));
   const done = (id: string) => new Set(checks.filter((c) => c.habitId === id).map((c) => c.date));
   return (
     <Panel title="Thói quen hôm nay" meta={list.length ? `${list.filter((h) => done(h.id).has(today)).length}/${list.length}` : undefined} href="/habits" more="Tất cả" className="lg:col-span-5">
-      {!list.length && <p className={empty}>Hôm nay không có thói quen nào.</p>}
+      {!list.length && <p className={empty}>{ready ? "Hôm nay không có thói quen nào." : "Đang tải..."}</p>}
       {list.map((h) => {
         const set = done(h.id);
         const Icon = HABIT_ICONS[h.icon];
@@ -116,7 +116,7 @@ function Habits({ today }: { today: string }) {
 const BARS = { income: { label: "Thu", color: "#34c759" }, expense: { label: "Chi", color: "#ff9500" } } satisfies ChartConfig;
 
 function Finance({ today }: { today: string }) {
-  const { txns } = useFinance();
+  const { ready, txns } = useFinance();
   const start = weekStart(today);
   const sum = (kind: Kind, from: string, to: string) => txns.reduce((n, t) => (t.kind === kind && t.date >= from && t.date <= to ? n + t.amount : n), 0);
   const days = WEEKDAYS.map((name, i) => {
@@ -124,6 +124,13 @@ function Finance({ today }: { today: string }) {
     return { name, income: sum("income", d, d), expense: sum("expense", d, d) };
   });
   const dm = (d: string) => `${dayOf(d)}/${monthOf(d)}`;
+  if (!ready) {
+    return (
+      <Panel title="Thu chi tuần này" href="/tai-chinh/thong-ke" more="Thống kê" className="lg:col-span-7">
+        <p className={empty}>Đang tải...</p>
+      </Panel>
+    );
+  }
   return (
     <Panel title="Thu chi tuần này" meta={`${dm(start)} – ${dm(addDays(start, 6))}`} href="/tai-chinh/thong-ke" more="Thống kê" className="lg:col-span-7">
       <div className="mb-4 flex flex-wrap gap-x-8 gap-y-3">
@@ -164,9 +171,9 @@ function ago(iso: string) {
   return rtf.format(Math.round(min / 1440), "day");
 }
 
-// Block text is Markdown; the preview shows it without the markers.
-const preview = (blocks: Block[]) => {
-  const text = flatten(blocks).find((b) => b.text?.trim())?.text;
+// Block text is Markdown; the preview shows it without the markers. Unopened pages only carry `peek`.
+const preview = ({ blocks, peek }: Page) => {
+  const text = blocks ? flatten(blocks).find((b) => b.text?.trim())?.text : peek;
   return text ? parseInline(text).map((n) => (n.type === "text" ? n.text : " ")).join("") : "Trang trống";
 };
 
@@ -181,7 +188,7 @@ function Notes() {
           <PageIcon icon={p.icon} className="size-[18px] shrink-0" />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium group-hover:underline group-hover:underline-offset-3">{p.title || "Chưa đặt tên"}</span>
-            <span className="block truncate text-xs text-muted-foreground">{preview(p.blocks)}</span>
+            <span className="block truncate text-xs text-muted-foreground">{preview(p)}</span>
           </span>
           <time dateTime={p.updatedAt} suppressHydrationWarning className="text-xs whitespace-nowrap text-muted-foreground">
             {ago(p.updatedAt)}
@@ -205,14 +212,14 @@ function Soon({ icon: Icon, title }: { icon: LucideIcon; title: string }) {
 export function HomeView() {
   const today = todayISO();
   const { tasks } = useStore();
-  const { habits, checks } = useHabits();
+  const { ready, habits, checks } = useHabits();
   const tl = tasks.filter((t) => t.date && ((t.endDate ?? t.date) < today ? !t.done : t.date <= today && !tickedOn(t, today))).length;
   const hl = habits.filter((h) => scheduled(h, today) && !checks.some((c) => c.habitId === h.id && c.date === today)).length;
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 duration-200 animate-in fade-in slide-in-from-bottom-1 md:px-8 md:py-10">
       <h1 className="text-3xl font-semibold tracking-tight first-letter:uppercase">{longDay(today)}</h1>
       <p className="mt-1 text-muted-foreground" aria-live="polite">
-        {tl + hl ? `Còn ${[tl && `${tl} task`, hl && `${hl} thói quen`].filter(Boolean).join(" và ")} chưa xong` : "Xong hết việc hôm nay"}
+        {!ready ? "Đang tải..." : tl + hl ? `Còn ${[tl && `${tl} task`, hl && `${hl} thói quen`].filter(Boolean).join(" và ")} chưa xong` : "Xong hết việc hôm nay"}
       </p>
       <div className="mt-6 grid gap-4 lg:grid-cols-12">
         <Tasks today={today} />

@@ -12,32 +12,40 @@ export const user = pgTable("user", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const session = pgTable("session", {
-  id: text("id").primaryKey(),
-  expiresAt: timestamp("expires_at").notNull(),
-  token: text("token").notNull().unique(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-  ipAddress: text("ip_address"),
-  userAgent: text("user_agent"),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-});
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at").notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  },
+  (t) => [index("session_user_idx").on(t.userId)],
+);
 
-export const account = pgTable("account", {
-  id: text("id").primaryKey(),
-  accountId: text("account_id").notNull(),
-  providerId: text("provider_id").notNull(),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-  accessToken: text("access_token"),
-  refreshToken: text("refresh_token"),
-  idToken: text("id_token"),
-  accessTokenExpiresAt: timestamp("access_token_expires_at"),
-  refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
-  scope: text("scope"),
-  password: text("password"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at"),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("account_user_idx").on(t.userId)],
+);
 
 export const verification = pgTable("verification", {
   id: text("id").primaryKey(),
@@ -72,23 +80,31 @@ export const task = pgTable(
   (t) => [index("task_user_date_idx").on(t.userId, t.date)],
 );
 
-export const subtask = pgTable("subtask", {
-  id: uuid("id").primaryKey(),
-  taskId: uuid("task_id").notNull().references(() => task.id, { onDelete: "cascade" }),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-  title: text("title").notNull(),
-  done: boolean("done").notNull().default(false),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const subtask = pgTable(
+  "subtask",
+  {
+    id: uuid("id").primaryKey(),
+    taskId: uuid("task_id").notNull().references(() => task.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    done: boolean("done").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("subtask_user_idx").on(t.userId)],
+);
 
-export const attachment = pgTable("attachment", {
-  id: uuid("id").primaryKey(),
-  taskId: uuid("task_id").notNull().references(() => task.id, { onDelete: "cascade" }),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-  url: text("url").notNull(),
-  title: text("title").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const attachment = pgTable(
+  "attachment",
+  {
+    id: uuid("id").primaryKey(),
+    taskId: uuid("task_id").notNull().references(() => task.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    title: text("title").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("attachment_user_idx").on(t.userId)],
+);
 
 export const page = pgTable(
   "page",
@@ -126,54 +142,74 @@ export const financeSetting = pgTable("finance_setting", {
   monthNeed: bigint("month_need", { mode: "number" }), // cost of living per month, for the savings runway
 });
 
-export const debt = pgTable("debt", {
-  id: uuid("id").primaryKey(),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  principal: bigint("principal", { mode: "number" }).notNull(),
-  rate: doublePrecision("rate").notNull().default(0), // % per year, simple interest
-  startDate: date("start_date", { mode: "string" }).notNull(),
-  dueDate: date("due_date", { mode: "string" }), // optional deadline
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const debt = pgTable(
+  "debt",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    principal: bigint("principal", { mode: "number" }).notNull(),
+    rate: doublePrecision("rate").notNull().default(0), // % per year, simple interest
+    startDate: date("start_date", { mode: "string" }).notNull(),
+    dueDate: date("due_date", { mode: "string" }), // optional deadline
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("debt_user_idx").on(t.userId)],
+);
 
-export const debtPayment = pgTable("debt_payment", {
-  id: uuid("id").primaryKey(),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-  debtId: uuid("debt_id").notNull().references(() => debt.id, { onDelete: "cascade" }),
-  amount: bigint("amount", { mode: "number" }).notNull(),
-  date: date("date", { mode: "string" }).notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const debtPayment = pgTable(
+  "debt_payment",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    debtId: uuid("debt_id").notNull().references(() => debt.id, { onDelete: "cascade" }),
+    amount: bigint("amount", { mode: "number" }).notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("debt_payment_user_idx").on(t.userId)],
+);
 
-export const saving = pgTable("saving", {
-  id: uuid("id").primaryKey(),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  target: bigint("target", { mode: "number" }), // null = no goal
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const saving = pgTable(
+  "saving",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    target: bigint("target", { mode: "number" }), // null = no goal
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("saving_user_idx").on(t.userId)],
+);
 
-export const savingEntry = pgTable("saving_entry", {
-  id: uuid("id").primaryKey(),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-  savingId: uuid("saving_id").notNull().references(() => saving.id, { onDelete: "cascade" }),
-  amount: bigint("amount", { mode: "number" }).notNull(), // + deposit, - withdrawal
-  date: date("date", { mode: "string" }).notNull(),
-  note: text("note").notNull().default(""),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const savingEntry = pgTable(
+  "saving_entry",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    savingId: uuid("saving_id").notNull().references(() => saving.id, { onDelete: "cascade" }),
+    amount: bigint("amount", { mode: "number" }).notNull(), // + deposit, - withdrawal
+    date: date("date", { mode: "string" }).notNull(),
+    note: text("note").notNull().default(""),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("saving_entry_user_idx").on(t.userId)],
+);
 
-export const habit = pgTable("habit", {
-  id: uuid("id").primaryKey(),
-  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  color: text("color").notNull(),
-  icon: text("icon").notNull(),
-  days: text("days").notNull().default("1111111"), // Monday first, 1 = scheduled
-  position: integer("position").notNull().default(0), // card order
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
+export const habit = pgTable(
+  "habit",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    color: text("color").notNull(),
+    icon: text("icon").notNull(),
+    days: text("days").notNull().default("1111111"), // Monday first, 1 = scheduled
+    position: integer("position").notNull().default(0), // card order
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("habit_user_idx").on(t.userId)],
+);
 
 export const habitCheck = pgTable(
   "habit_check",
