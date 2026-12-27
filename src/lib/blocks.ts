@@ -1,3 +1,5 @@
+import type { Column, Filter, Sort } from "./table";
+
 export type BlockType = "p" | "h1" | "h2" | "h3" | "bullet" | "todo" | "toggle" | "code" | "table" | "page";
 
 export type Block = {
@@ -8,6 +10,9 @@ export type Block = {
   open?: boolean; // toggle
   children?: Block[]; // toggle
   rows?: string[][]; // table
+  cols?: Column[]; // table; absent on tables whose first row is the header
+  sort?: Sort; // table
+  filters?: Filter[]; // table
   pageId?: string; // page link
 };
 

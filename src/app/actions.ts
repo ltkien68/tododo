@@ -10,6 +10,7 @@ import { GROUPS, QUADS, REPEATS, type TaskPatch } from "@/lib/types";
 import { CATS, MAX_AMOUNT, type Debt, type Entry, type Payment, type Saving, type Txn } from "@/lib/finance";
 import { HABIT_COLORS, HABIT_ICONS, HEX, type Check, type Habit } from "@/lib/habits";
 import { BLOCK_TYPES, type Block } from "@/lib/blocks";
+import { COL_TYPES, FILTER_OPS, LIMITS, OPTION_COLORS, type Column, type Filter, type Sort } from "@/lib/table";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -118,6 +119,32 @@ export async function deleteLink(linkId: string) {
   await db.delete(attachment).where(and(eq(attachment.id, id(linkId)), eq(attachment.userId, userId)));
 }
 
+/* Note tables */
+const oneOf = <T extends string>(v: unknown, list: readonly T[]) => {
+  if (!list.includes(v as T)) throw new Error("Invalid value");
+  return v as T;
+};
+const list = (v: unknown, max: number) => {
+  if (!Array.isArray(v) || v.length > max) throw new Error("Invalid table");
+  return v as Record<string, unknown>[];
+};
+const cleanColumns = (v: unknown): Column[] =>
+  list(v, LIMITS.cols).map((c) => ({
+    id: text(c.id, 36),
+    name: text(c.name, 200),
+    type: oneOf(c.type, COL_TYPES),
+    hidden: !!c.hidden,
+    ...(c.options !== undefined && {
+      options: list(c.options, LIMITS.options).map((o) => ({ name: text(o.name, LIMITS.optionName), color: oneOf(o.color, OPTION_COLORS) })),
+    }),
+  }));
+const cleanSort = (v: unknown): Sort => {
+  const s = v as Record<string, unknown>;
+  return { col: text(s?.col, 36), dir: oneOf(s?.dir, ["asc", "desc"] as const) };
+};
+const cleanFilters = (v: unknown): Filter[] =>
+  list(v, LIMITS.filters).map((f) => ({ col: text(f.col, 36), op: oneOf(f.op, FILTER_OPS), value: text(f.value, 2000) }));
+
 /* Notes. Content comes from the browser, so it is rebuilt field by field instead of stored as sent. */
 function cleanBlocks(v: unknown, depth = 0, budget = { n: 0 }): Block[] {
   if (!Array.isArray(v) || depth > 6) throw new Error("Invalid blocks");
@@ -133,11 +160,14 @@ function cleanBlocks(v: unknown, depth = 0, budget = { n: 0 }): Block[] {
     }
     if (out.type === "table") {
       const rows = b.rows;
-      if (!Array.isArray(rows) || rows.length > 200) throw new Error("Invalid table");
+      if (!Array.isArray(rows) || rows.length > LIMITS.rows) throw new Error("Invalid table");
       out.rows = rows.map((r) => {
-        if (!Array.isArray(r) || r.length > 30) throw new Error("Invalid table");
+        if (!Array.isArray(r) || r.length > LIMITS.cols) throw new Error("Invalid table");
         return r.map((c) => text(c, 2000));
       });
+      if (b.cols !== undefined) out.cols = cleanColumns(b.cols);
+      if (b.sort !== undefined) out.sort = cleanSort(b.sort);
+      if (b.filters !== undefined) out.filters = cleanFilters(b.filters);
     }
     if (out.type === "page") out.pageId = id(b.pageId);
     return out;

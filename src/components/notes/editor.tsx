@@ -9,6 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { edit, flatten, hasText, newBlock, type Block, type BlockType } from "@/lib/blocks";
 import { usePages } from "@/lib/pages-store";
 import { pasteBlocks } from "@/lib/paste";
+import { TableBlock } from "@/components/notes/table-block";
+import { emptyTable } from "@/lib/table";
 import { cn } from "@/lib/utils";
 
 type Cmd = { type: BlockType; label: string; hint: string; icon: LucideIcon; keys: string };
@@ -113,7 +115,7 @@ function Row({ b }: { b: Block }) {
       swap(b.id, [{ ...newBlock("page"), pageId: p.id }, newBlock()], 1);
       router.push(`/ghi-chu/${p.id}`);
     } else if (c.type === "table") {
-      swap(b.id, [{ ...newBlock("table"), rows: [["", "", ""], ["", "", ""], ["", "", ""]] }, newBlock()], 1);
+      swap(b.id, [{ ...newBlock("table"), ...emptyTable() }, newBlock()], 1);
     } else if (c.type === "toggle") {
       const kid = newBlock();
       swap(b.id, [{ ...newBlock("toggle"), open: true, children: [kid] }], 0);
@@ -194,7 +196,7 @@ function Row({ b }: { b: Block }) {
     swap(b.id, next);
   };
 
-  if (b.type === "table") return <TableBlock b={b} />;
+  if (b.type === "table") return <TableBlock b={b} onChange={(patch) => update(b.id, patch)} onDelete={() => swap(b.id, [], 0)} />;
 
   if (b.type === "page") {
     const p = pages.find((x) => x.id === b.pageId);
@@ -282,45 +284,6 @@ function Row({ b }: { b: Block }) {
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-function TableBlock({ b }: { b: Block }) {
-  const { update, swap } = useEnv();
-  const rows = b.rows ?? [[""]];
-  const cols = rows[0]?.length ?? 1;
-  const set = (r: string[][]) => update(b.id, { rows: r });
-  const btn = "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground";
-  return (
-    <div className="group/table my-1.5">
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full border-collapse text-sm">
-          <tbody>
-            {rows.map((r, ri) => (
-              <tr key={ri} className={cn(ri === 0 && "bg-muted/60 font-medium")}>
-                {r.map((c, ci) => (
-                  <td key={ci} className="min-w-28 border-r border-b p-0 last:border-r-0 [tr:last-child_&]:border-b-0">
-                    <input
-                      value={c}
-                      aria-label={`Hàng ${ri + 1}, cột ${ci + 1}`}
-                      onChange={(e) => set(rows.map((x, i) => (i === ri ? x.map((y, j) => (j === ci ? e.target.value : y)) : x)))}
-                      className="h-9 w-full bg-transparent px-2.5 outline-none focus:bg-muted/50"
-                    />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="mt-1 flex flex-wrap gap-1">
-        <button className={btn} onClick={() => set([...rows, Array(cols).fill("")])}><Plus className="size-3.5" /> Hàng</button>
-        <button className={btn} onClick={() => set(rows.map((r) => [...r, ""]))}><Plus className="size-3.5" /> Cột</button>
-        {rows.length > 1 && <button className={btn} onClick={() => set(rows.slice(0, -1))}><X className="size-3.5" /> Hàng</button>}
-        {cols > 1 && <button className={btn} onClick={() => set(rows.map((r) => r.slice(0, -1)))}><X className="size-3.5" /> Cột</button>}
-        <button className={cn(btn, "ml-auto")} onClick={() => swap(b.id, [], 0)}><X className="size-3.5" /> Xóa bảng</button>
-      </div>
     </div>
   );
 }
