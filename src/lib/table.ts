@@ -4,7 +4,11 @@ export const COL_TYPES = ["text", "number", "select", "multi", "status", "date",
 export type ColType = (typeof COL_TYPES)[number];
 
 export const OPTION_COLORS = ["gray", "blue", "green", "yellow", "red", "purple"] as const;
-export type OptionColor = (typeof OPTION_COLORS)[number];
+export type PresetColor = (typeof OPTION_COLORS)[number];
+export const COLOR_LABEL: Record<PresetColor, string> = { gray: "Xám", blue: "Xanh dương", green: "Xanh lá", yellow: "Vàng", red: "Đỏ", purple: "Tím" };
+/** A preset that follows the theme, or any RGB colour as "#rrggbb". */
+export type OptionColor = PresetColor | `#${string}`;
+export const isHexColor = (color: string): color is `#${string}` => /^#[0-9a-f]{6}$/i.test(color);
 export type Option = { name: string; color: OptionColor };
 
 export type Column = { id: string; name: string; type: ColType; options?: Option[]; hidden?: boolean; width?: number };
@@ -27,6 +31,15 @@ const hasOptions = (type: ColType) => type === "select" || type === "multi" || t
 
 /** A multi-select cell holds one option name per line. */
 export const cellValues = (cell: string) => cell.split("\n").filter(Boolean);
+
+/** Black or white, whichever reads better on the colour (WCAG relative luminance). */
+export function textOn(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((at) => {
+    const channel = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#000000" : "#ffffff";
+}
 
 /** Column width in pixels, kept inside the limits; undefined means the default. */
 export const clampWidth = (width: number) => (Number.isFinite(width) ? Math.round(Math.min(Math.max(width, LIMITS.minWidth), LIMITS.maxWidth)) : undefined);
@@ -94,6 +107,11 @@ export function addOption(t: TableData, id: string, name: string): TableData {
   const options = t.cols.find((c) => c.id === id)?.options ?? [];
   if (options.length >= LIMITS.options || options.some((o) => o.name === name)) return t;
   return patchColumn(t, id, { options: [...options, { name, color: OPTION_COLORS[options.length % OPTION_COLORS.length] }] });
+}
+
+export function setOptionColor(t: TableData, id: string, name: string, color: OptionColor): TableData {
+  const options = t.cols.find((c) => c.id === id)?.options ?? [];
+  return patchColumn(t, id, { options: options.map((o) => (o.name === name ? { ...o, color } : o)) });
 }
 
 export function removeOption(t: TableData, id: string, name: string): TableData {

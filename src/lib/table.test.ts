@@ -1,6 +1,6 @@
 // run: npx tsx src/lib/table.test.ts
 import assert from "node:assert/strict";
-import { changeType, moveColumn, removeColumn, removeOption, toTable, visibleRows, clampWidth, LIMITS, setWidth } from "./table";
+import { changeType, moveColumn, removeColumn, removeOption, toTable, visibleRows, clampWidth, LIMITS, setWidth, isHexColor, setOptionColor, textOn } from "./table";
 
 // old tables: first row becomes the column names
 const old = toTable({ rows: [["Tên", "Điểm"], ["b", "10"], ["a", "9"], ["c", ""]] });
@@ -29,4 +29,9 @@ assert.equal(setWidth(old, "c1", 5).cols[1].width, LIMITS.minWidth);
 assert.equal(setWidth(old, "c1", 9999).cols[1].width, LIMITS.maxWidth);
 assert.equal(clampWidth(Number("x")), undefined);
 assert.equal(changeType(wide, "c1", "select").cols[1].width, 251);
+const painted = setOptionColor(multi, "c1", "a", "#ff8800");
+assert.deepEqual(painted.cols[1].options?.map((o) => o.color), ["#ff8800", multi.cols[1].options![1].color]);
+assert.equal(textOn("#ffffff"), "#000000");
+assert.equal(textOn("#1a1a80"), "#ffffff");
+assert.ok(isHexColor("#A0b1C2") && !isHexColor("red") && !isHexColor("#fff") && !isHexColor("#12345g"));
 console.log("ok");

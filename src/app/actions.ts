@@ -11,7 +11,7 @@ import { CATS, MAX_AMOUNT, type Debt, type Entry, type Payment, type Saving, typ
 import { HABIT_COLORS, HABIT_ICONS, HEX, type Check, type Habit } from "@/lib/habits";
 import { BLOCK_TYPES, isListType, MAX_INDENT, type Block } from "@/lib/blocks";
 import { ICON_VALUE } from "@/lib/page-icon";
-import { clampWidth, COL_TYPES, FILTER_OPS, LIMITS, OPTION_COLORS, type Column, type Filter, type Sort } from "@/lib/table";
+import { clampWidth, COL_TYPES, FILTER_OPS, isHexColor, LIMITS, OPTION_COLORS, type Column, type Filter, type Sort } from "@/lib/table";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -130,6 +130,7 @@ const oneOf = <T extends string>(v: unknown, list: readonly T[]) => {
   if (!list.includes(v as T)) throw new Error("Invalid value");
   return v as T;
 };
+const optionColor = (v: unknown) => (typeof v === "string" && isHexColor(v) ? v : oneOf(v, OPTION_COLORS));
 const list = (v: unknown, max: number) => {
   if (!Array.isArray(v) || v.length > max) throw new Error("Invalid table");
   return v as Record<string, unknown>[];
@@ -142,7 +143,7 @@ const cleanColumns = (v: unknown): Column[] =>
     hidden: !!c.hidden,
     width: c.width === undefined ? undefined : clampWidth(Number(c.width)),
     ...(c.options !== undefined && {
-      options: list(c.options, LIMITS.options).map((o) => ({ name: text(o.name, LIMITS.optionName), color: oneOf(o.color, OPTION_COLORS) })),
+      options: list(c.options, LIMITS.options).map((o) => ({ name: text(o.name, LIMITS.optionName), color: optionColor(o.color) })),
     }),
   }));
 const cleanSort = (v: unknown): Sort => {

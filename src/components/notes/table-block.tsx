@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
+import { Chip, OptionsEditor } from "@/components/notes/table-options";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -16,8 +16,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Block } from "@/lib/blocks";
 import {
-  addColumn, addOption, cellValues, changeType, clampWidth, COL_TYPES, columnWidth, LIMITS, moveColumn, newColumn, removeColumn, removeOption, renameColumn, setHidden, setWidth, toTable, visibleRows,
-  type ColType, type Column, type Filter, type FilterOp, type OptionColor, type Sort, type TableData,
+  addColumn, addOption, cellValues, changeType, clampWidth, COL_TYPES, columnWidth, LIMITS, moveColumn, newColumn, removeColumn, removeOption, renameColumn, setHidden, setOptionColor, setWidth, toTable, visibleRows,
+  type ColType, type Column, type Filter, type FilterOp, type Sort, type TableData,
 } from "@/lib/table";
 import { normalizeUrl } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -45,15 +45,6 @@ const opsFor = (type: ColType): FilterOp[] => {
 };
 
 const INPUT_TYPE: Partial<Record<ColType, string>> = { date: "date", url: "url", email: "email", phone: "tel" };
-
-const CHIP: Record<OptionColor, string> = {
-  gray: "bg-muted text-foreground",
-  blue: "g-blue bg-(--c) text-(--t)",
-  green: "g-green bg-(--c) text-(--t)",
-  yellow: "g-yellow bg-(--c) text-(--t)",
-  red: "g-red bg-(--c) text-(--t)",
-  purple: "g-purple bg-(--c) text-(--t)",
-};
 
 const colLabel = (c: Column) => c.name || "Cột chưa đặt tên";
 
@@ -117,11 +108,6 @@ function Choice<T extends string>({ value, items, onChange, label }: { value: T;
       </SelectContent>
     </Select>
   );
-}
-
-function Chip({ col, name }: { col: Column; name: string }) {
-  const color = col.options?.find((o) => o.name === name)?.color ?? "gray";
-  return <Badge variant="secondary" className={cn("max-w-full justify-start", CHIP[color])}>{name}</Badge>;
 }
 
 function OptionCell({ col, value, label, onChange, onTable }: { col: Column; value: string; label: string; onChange: (v: string) => void; onTable: (fn: (t: TableData) => TableData) => void }) {
@@ -268,7 +254,7 @@ function AddColumn({ disabled, onAdd }: { disabled: boolean; onAdd: (name: strin
   );
 }
 
-function ColumnHead({ table, at, onTable, onSort, onFilter, onDelete }: { table: TableData; at: number; onTable: (t: TableData) => void; onSort: (s: Sort) => void; onFilter: () => void; onDelete: () => void }) {
+function ColumnHead({ table, at, onTable, onSort, onFilter, onDelete, onRemoveOption }: { onRemoveOption: (name: string) => void; table: TableData; at: number; onTable: (t: TableData) => void; onSort: (s: Sort) => void; onFilter: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const col = table.cols[at];
@@ -291,7 +277,7 @@ function ColumnHead({ table, at, onTable, onSort, onFilter, onDelete }: { table:
         <Icon className="size-3.5 shrink-0" />
         <span className="truncate">{colLabel(col)}</span>
       </PopoverTrigger>
-      <PopoverContent align="start" className={cn("gap-1", picking ? "w-96" : "w-60", POPUP)}>
+      <PopoverContent align="start" className={cn("gap-1", picking ? "w-96" : "w-72", POPUP)}>
         {picking ? (
           <TypeGrid
             value={col.type}
@@ -307,6 +293,14 @@ function ColumnHead({ table, at, onTable, onSort, onFilter, onDelete }: { table:
               <Icon data-icon="inline-start" /> Loại: {TYPES[col.type].label}
               <ChevronRight className="ml-auto" />
             </Button>
+            {col.options && (col.type === "select" || col.type === "multi" || col.type === "status") && (
+              <OptionsEditor
+                col={col}
+                onAdd={(name) => onTable(addOption(table, col.id, name))}
+                onColor={(name, color) => onTable(setOptionColor(table, col.id, name, color))}
+                onRemove={onRemoveOption}
+              />
+            )}
             {item("Sắp xếp tăng dần", ArrowUp, () => onSort({ col: col.id, dir: "asc" }))}
             {item("Sắp xếp giảm dần", ArrowDown, () => onSort({ col: col.id, dir: "desc" }))}
             {item("Lọc theo cột này", ListFilter, onFilter)}
@@ -497,6 +491,11 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
                     onTable={save}
                     onSort={(next) => save(table, { sort: next })}
                     onFilter={() => addFilter(c)}
+                    onRemoveOption={(name) => {
+                      const run = () => save(removeOption(table, c.id, name));
+                      if (rows.some((row) => cellValues(row[at] ?? "").includes(name))) setConfirm({ title: `Xóa lựa chọn "${name}"?`, run });
+                      else run();
+                    }}
                     onDelete={() => setConfirm({ title: `Xóa cột "${colLabel(c)}"?`, run: () => save(removeColumn(table, c.id)) })}
                   />
                   <ResizeHandle

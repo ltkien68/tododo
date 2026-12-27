@@ -9,6 +9,7 @@ import { ICON_TINT } from "@/components/notes/page-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatIcon, ICON_ALIASES, ICON_COLORS, ICON_GROUPS, parseIcon, type IconColor } from "@/lib/page-icon";
+import { COLOR_LABEL } from "@/lib/table";
 import { cn } from "@/lib/utils";
 
 // This file carries every lucide icon, so it is only loaded when the picker opens.
@@ -28,7 +29,6 @@ const ALL = [...BY_NAME.keys()];
 const RECENT_KEY = "tododo.icons.recent";
 const RECENT_MAX = 12;
 const CHUNK = 120;
-const COLOR_LABEL: Record<IconColor, string> = { gray: "Xám", blue: "Xanh dương", green: "Xanh lá", yellow: "Vàng", red: "Đỏ", purple: "Tím" };
 
 const readRecent = (): string[] => {
   try {
