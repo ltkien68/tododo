@@ -254,7 +254,7 @@ function AddColumn({ disabled, onAdd }: { disabled: boolean; onAdd: (name: strin
   );
 }
 
-function ColumnHead({ table, at, onTable, onSort, onFilter, onDelete, onRemoveOption }: { onRemoveOption: (name: string) => void; table: TableData; at: number; onTable: (t: TableData) => void; onSort: (s: Sort) => void; onFilter: () => void; onDelete: () => void }) {
+function ColumnHead({ table, at, onTable, onSort, onFilter, onDelete, onRemoveOption, onDragStart, onDragEnd }: { onDragStart: () => void; onDragEnd: () => void; onRemoveOption: (name: string) => void; table: TableData; at: number; onTable: (t: TableData) => void; onSort: (s: Sort) => void; onFilter: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const col = table.cols[at];
@@ -273,7 +273,18 @@ function ColumnHead({ table, at, onTable, onSort, onFilter, onDelete, onRemoveOp
         if (next) setPicking(false);
       }}
     >
-      <PopoverTrigger className="flex h-9 w-full items-center gap-1.5 px-2 text-left font-medium text-muted-foreground outline-none hover:bg-muted focus-visible:bg-muted">
+      <PopoverTrigger
+        draggable
+        onDragStart={(e) => {
+          // Firefox needs data to start a drag; a private type keeps it from being dropped into a text block.
+          e.dataTransfer.setData("application/x-tododo-column", col.id);
+          e.dataTransfer.effectAllowed = "move";
+          setOpen(false);
+          onDragStart();
+        }}
+        onDragEnd={onDragEnd}
+        className="flex h-9 w-full items-center gap-1.5 px-2 text-left font-medium text-muted-foreground outline-none hover:bg-muted focus-visible:bg-muted"
+      >
         <Icon className="size-3.5 shrink-0" />
         <span className="truncate">{colLabel(col)}</span>
       </PopoverTrigger>
@@ -304,10 +315,10 @@ function ColumnHead({ table, at, onTable, onSort, onFilter, onDelete, onRemoveOp
             {item("Sắp xếp tăng dần", ArrowUp, () => onSort({ col: col.id, dir: "asc" }))}
             {item("Sắp xếp giảm dần", ArrowDown, () => onSort({ col: col.id, dir: "desc" }))}
             {item("Lọc theo cột này", ListFilter, onFilter)}
+            {item("Chuyển sang trái", ArrowLeft, () => onTable(moveColumn(table, at, at - 1)), at === 0)}
+            {item("Chuyển sang phải", ArrowRight, () => onTable(moveColumn(table, at, at + 1)), at === table.cols.length - 1)}
             {at > 0 && (
               <>
-                {item("Chuyển sang trái", ArrowLeft, () => onTable(moveColumn(table, at, at - 1)), at === 1)}
-                {item("Chuyển sang phải", ArrowRight, () => onTable(moveColumn(table, at, at + 1)), at === table.cols.length - 1)}
                 {item("Ẩn trong bảng", EyeOff, () => onTable(setHidden(table, col.id, true)))}
                 {item("Xóa cột", Trash2, onDelete)}
               </>
@@ -338,20 +349,20 @@ function Properties({ table, onTable }: { table: TableData; onTable: (t: TableDa
           return (
             <div
               key={c.id}
-              draggable={i > 0}
+              draggable
               onDragStart={(e) => {
                 e.dataTransfer.setData("text/plain", c.name); // Firefox needs data to start a drag
                 setDragged(i);
               }}
-              onDragOver={(e) => dragged !== null && i > 0 && e.preventDefault()}
+              onDragOver={(e) => dragged !== null && e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
                 if (dragged !== null) onTable(moveColumn(table, dragged, i));
               }}
               onDragEnd={() => setDragged(null)}
-              className={cn("flex h-8 items-center gap-2 rounded-md px-1", i > 0 && "cursor-grab hover:bg-muted", dragged === i && "opacity-50")}
+              className={cn("flex h-8 cursor-grab items-center gap-2 rounded-md px-1 hover:bg-muted", dragged === i && "opacity-50")}
             >
-              <GripVertical className={cn("size-3.5 text-muted-foreground", i === 0 && "invisible")} />
+              <GripVertical className="size-3.5 text-muted-foreground" />
               <Icon className="size-3.5 text-muted-foreground" />
               <span className={cn("flex-1 truncate", c.hidden && "text-muted-foreground")}>{colLabel(c)}</span>
               {i > 0 && (
@@ -378,6 +389,7 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
 
   const shownCols = cols.map((c, at) => ({ c, at })).filter(({ c }) => !c.hidden);
   const shownRows = visibleRows(table, filters, sort, query ?? "");
+  const [moving, setMoving] = useState<{ from: number; over: number | null } | null>(null);
   const [resizing, setResizing] = useState<{ id: string; width: number } | null>(null);
   const widthOf = (col: Column, at: number) => (resizing?.id === col.id ? resizing.width : columnWidth(col, at));
   const tableWidth = shownCols.reduce((sum, { c, at }) => sum + widthOf(c, at), ADD_COLUMN_WIDTH);
@@ -484,11 +496,33 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               {shownCols.map(({ c, at }) => (
-                <TableHead key={c.id} className="relative h-9 border-r p-0" style={{ width: widthOf(c, at) }}>
+                <TableHead
+                  key={c.id}
+                  style={{ width: widthOf(c, at) }}
+                  className={cn(
+                    "relative h-9 border-r p-0",
+                    moving?.from === at && "opacity-50",
+                    // the bar marks the side the column will land on
+                    moving?.over === at && moving.from !== at && (at < moving.from ? "bg-muted shadow-[inset_2px_0_0_var(--ring)]" : "bg-muted shadow-[inset_-2px_0_0_var(--ring)]"),
+                  )}
+                  onDragOver={(e) => {
+                    if (!moving) return;
+                    e.preventDefault();
+                    if (moving.over !== at) setMoving({ ...moving, over: at });
+                  }}
+                  onDrop={(e) => {
+                    if (!moving) return;
+                    e.preventDefault();
+                    save(moveColumn(table, moving.from, at));
+                    setMoving(null);
+                  }}
+                >
                   <ColumnHead
                     table={table}
                     at={at}
                     onTable={save}
+                    onDragStart={() => setMoving({ from: at, over: null })}
+                    onDragEnd={() => setMoving(null)}
                     onSort={(next) => save(table, { sort: next })}
                     onFilter={() => addFilter(c)}
                     onRemoveOption={(name) => {
