@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, AtSign, Calendar, CircleChevronDown, ExternalLink, Eye, EyeOff, GripVertical,
-  Hash, Link2, List, ListFilter, LoaderCircle, Phone, Plus, Search, SlidersHorizontal, SquareCheck, Trash2, Type, X, type LucideIcon,
+  AlignLeft, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, AtSign, Calendar, ChevronRight, CircleChevronDown, ExternalLink, Eye, EyeOff, GripVertical,
+  Hash, Link2, List, ListFilter, Loader, Phone, Plus, Search, SlidersHorizontal, SquareCheck, Trash2, X, type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -23,11 +23,11 @@ import { normalizeUrl } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
 const TYPES: Record<ColType, { label: string; icon: LucideIcon }> = {
-  text: { label: "Văn bản", icon: Type },
+  text: { label: "Văn bản", icon: AlignLeft },
   number: { label: "Số", icon: Hash },
   select: { label: "Chọn", icon: CircleChevronDown },
   multi: { label: "Nhiều lựa chọn", icon: List },
-  status: { label: "Trạng thái", icon: LoaderCircle },
+  status: { label: "Trạng thái", icon: Loader },
   date: { label: "Ngày", icon: Calendar },
   checkbox: { label: "Hộp kiểm", icon: SquareCheck },
   url: { label: "URL", icon: Link2 },
@@ -175,8 +175,57 @@ function ValueCell({ col, value, label, onChange }: { col: Column; value: string
   );
 }
 
+const POPUP = "max-h-(--available-height) max-w-[calc(100vw-1rem)] overflow-y-auto";
+
+function TypeGrid({ value, onPick }: { value?: ColType; onPick: (type: ColType) => void }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="px-2 py-1 text-xs font-medium text-muted-foreground">Chọn loại</span>
+      <div className="grid grid-cols-2 gap-0.5">
+        {COL_TYPES.map((type) => {
+          const { label, icon: Icon } = TYPES[type];
+          return (
+            <Button key={type} variant="ghost" size="lg" aria-pressed={type === value} className={cn("justify-start gap-2.5", type === value && "bg-muted")} onClick={() => onPick(type)}>
+              <Icon className="text-muted-foreground" /> {label}
+            </Button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function AddColumn({ disabled, onAdd }: { disabled: boolean; onAdd: (name: string, type: ColType) => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setName("");
+      }}
+    >
+      <PopoverTrigger disabled={disabled} render={<Button variant="ghost" size="icon" aria-label="Thêm cột" />}>
+        <Plus />
+      </PopoverTrigger>
+      <PopoverContent align="end" className={cn("w-96", POPUP)}>
+        <Input autoFocus value={name} maxLength={200} onChange={(e) => setName(e.target.value)} placeholder="Nhập tên thuộc tính" aria-label="Tên thuộc tính" />
+        <TypeGrid
+          onPick={(type) => {
+            onAdd(name.trim() || TYPES[type].label, type);
+            setOpen(false);
+          }}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function ColumnHead({ table, at, onTable, onSort, onFilter, onDelete }: { table: TableData; at: number; onTable: (t: TableData) => void; onSort: (s: Sort) => void; onFilter: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
   const col = table.cols[at];
   const Icon = TYPES[col.type].icon;
   const item = (label: string, ItemIcon: LucideIcon, run: () => void, disabled = false) => (
@@ -186,23 +235,44 @@ function ColumnHead({ table, at, onTable, onSort, onFilter, onDelete }: { table:
   );
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setPicking(false);
+      }}
+    >
       <PopoverTrigger className="flex h-9 w-full items-center gap-1.5 px-2 text-left font-medium text-muted-foreground outline-none hover:bg-muted focus-visible:bg-muted">
         <Icon className="size-3.5 shrink-0" />
         <span className="truncate">{colLabel(col)}</span>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-56 gap-1">
-        <Input value={col.name} maxLength={200} onChange={(e) => onTable(renameColumn(table, col.id, e.target.value))} placeholder="Tên cột" aria-label="Tên cột" />
-        <Choice value={col.type} label="Loại cột" items={Object.fromEntries(COL_TYPES.map((t) => [t, TYPES[t].label])) as Record<ColType, string>} onChange={(type) => onTable(changeType(table, col.id, type))} />
-        {item("Sắp xếp tăng dần", ArrowUp, () => onSort({ col: col.id, dir: "asc" }))}
-        {item("Sắp xếp giảm dần", ArrowDown, () => onSort({ col: col.id, dir: "desc" }))}
-        {item("Lọc theo cột này", ListFilter, onFilter)}
-        {at > 0 && (
+      <PopoverContent align="start" className={cn("gap-1", picking ? "w-96" : "w-60", POPUP)}>
+        {picking ? (
+          <TypeGrid
+            value={col.type}
+            onPick={(type) => {
+              onTable(changeType(table, col.id, type));
+              setPicking(false);
+            }}
+          />
+        ) : (
           <>
-            {item("Chuyển sang trái", ArrowLeft, () => onTable(moveColumn(table, at, at - 1)), at === 1)}
-            {item("Chuyển sang phải", ArrowRight, () => onTable(moveColumn(table, at, at + 1)), at === table.cols.length - 1)}
-            {item("Ẩn trong bảng", EyeOff, () => onTable(setHidden(table, col.id, true)))}
-            {item("Xóa cột", Trash2, onDelete)}
+            <Input value={col.name} maxLength={200} onChange={(e) => onTable(renameColumn(table, col.id, e.target.value))} placeholder="Tên cột" aria-label="Tên cột" />
+            <Button variant="ghost" size="sm" className="justify-start" onClick={() => setPicking(true)}>
+              <Icon data-icon="inline-start" /> Loại: {TYPES[col.type].label}
+              <ChevronRight className="ml-auto" />
+            </Button>
+            {item("Sắp xếp tăng dần", ArrowUp, () => onSort({ col: col.id, dir: "asc" }))}
+            {item("Sắp xếp giảm dần", ArrowDown, () => onSort({ col: col.id, dir: "desc" }))}
+            {item("Lọc theo cột này", ListFilter, onFilter)}
+            {at > 0 && (
+              <>
+                {item("Chuyển sang trái", ArrowLeft, () => onTable(moveColumn(table, at, at - 1)), at === 1)}
+                {item("Chuyển sang phải", ArrowRight, () => onTable(moveColumn(table, at, at + 1)), at === table.cols.length - 1)}
+                {item("Ẩn trong bảng", EyeOff, () => onTable(setHidden(table, col.id, true)))}
+                {item("Xóa cột", Trash2, onDelete)}
+              </>
+            )}
           </>
         )}
       </PopoverContent>
@@ -383,9 +453,7 @@ export function TableBlock({ b, onChange, onDelete }: { b: Block; onChange: (pat
                 </TableHead>
               ))}
               <TableHead className="h-9 w-9 p-0">
-                <Button variant="ghost" size="icon" aria-label="Thêm cột" disabled={cols.length >= LIMITS.cols} onClick={() => save(addColumn(table, newColumn(`Cột ${cols.length + 1}`)))}>
-                  <Plus />
-                </Button>
+                <AddColumn disabled={cols.length >= LIMITS.cols} onAdd={(name, type) => save(addColumn(table, newColumn(name, type)))} />
               </TableHead>
             </TableRow>
           </TableHeader>
