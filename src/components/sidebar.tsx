@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BookHeart, BookOpen, ChevronRight, HeartPulse, House, ListTodo, NotebookPen, Plus, Repeat, Search, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { AccountMenu, type User } from "@/components/account-menu";
+import { SlidingHighlight } from "@/components/sliding-highlight";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { useStore } from "@/lib/store";
@@ -124,8 +125,9 @@ export function Sidebar({ user }: { user: User }) {
         />
       </div>
 
-      <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 *:shrink-0">
-        <Link href="/" className={cn(row, "shrink-0 gap-2.5 px-3 font-medium hover:bg-muted", pathname === "/" && "bg-muted")}>
+      <nav className="relative isolate -mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 *:shrink-0">
+        <SlidingHighlight />
+        <Link href="/" data-active={pathname === "/" || undefined} className={cn(row, "shrink-0 gap-2.5 px-3 font-medium hover:bg-muted/50", pathname === "/" && "hover:bg-transparent")}>
           <House className="size-[18px] text-muted-foreground" />
           Trang chủ
         </Link>
@@ -148,7 +150,8 @@ export function Sidebar({ user }: { user: User }) {
                       <Link
                         key={i.href}
                         href={i.href}
-                        className={cn(row, "min-w-0 gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted hover:text-foreground", active && "bg-muted font-medium text-foreground")}
+                        data-active={active || undefined}
+                        className={cn(row, "min-w-0 gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted/50 hover:text-foreground", active && "font-medium text-foreground hover:bg-transparent")}
                       >
                         {i.icon ? (
                           <PageIcon icon={i.icon} className="-mx-[3px] size-4 shrink-0" />
@@ -160,7 +163,7 @@ export function Sidebar({ user }: { user: User }) {
                     );
                   })}
                   {s.key === "notes" && (
-                    <Link href="/ghi-chu" className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted hover:text-foreground", pathname === "/ghi-chu" && "bg-muted font-medium text-foreground")}>
+                    <Link href="/ghi-chu" data-active={pathname === "/ghi-chu" || undefined} className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-muted/50 hover:text-foreground", pathname === "/ghi-chu" && "font-medium text-foreground hover:bg-transparent")}>
                       <Plus className="size-2.5 shrink-0" />
                       Tất cả ghi chú
                     </Link>

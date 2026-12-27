@@ -3,29 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Sex } from "@/lib/health";
+import { edgesAt, springEdges } from "@/lib/spring";
 
 const OPTIONS: { value: Sex; label: string }[] = [
   { value: "male", label: "Nam" },
   { value: "female", label: "Nữ" },
 ];
-
-// Each edge of the thumb is its own spring: the leading one is stiffer, so the thumb stretches, then the tail catches up.
-const LEAD = { stiffness: 420, damping: 30 };
-const TAIL = { stiffness: 170, damping: 19 };
-const STEP_MS = 4;
-const MAX_FRAME_MS = 64;
-
-type Edge = typeof LEAD & { at: number; to: number; speed: number };
-
-/** `at` is a fraction of the track width. */
-const edgeAt = (at: number): Edge => ({ ...LEAD, at, to: at, speed: 0 });
-
-function step(edge: Edge, seconds: number) {
-  edge.speed += (edge.stiffness * (edge.to - edge.at) - edge.damping * edge.speed) * seconds;
-  edge.at += edge.speed * seconds;
-}
-
-const isMoving = (edge: Edge) => Math.abs(edge.to - edge.at) > 0.0005 || Math.abs(edge.speed) > 0.005;
 
 /** Clips the green layer to the thumb, keeping the 4px padding so the overshoot stays visible. */
 function thumbClip(left: number, right: number) {
@@ -39,36 +22,13 @@ export function SexToggle({ value, onChange }: { value: Sex; onChange: (sex: Sex
   // Frozen at mount: afterwards the animation owns the clip path and React must not overwrite it.
   const [initialClip] = useState(() => thumbClip(index / 2, (index + 1) / 2));
   const thumb = useRef<HTMLSpanElement>(null);
-  const edges = useRef({ left: edgeAt(index / 2), right: edgeAt((index + 1) / 2) });
+  const edges = useRef(edgesAt(index / 2, (index + 1) / 2));
 
   useEffect(() => {
-    const { left, right } = edges.current;
-    const goingRight = index === 1;
-    Object.assign(left, goingRight ? TAIL : LEAD, { to: index / 2 });
-    Object.assign(right, goingRight ? LEAD : TAIL, { to: (index + 1) / 2 });
-
-    const draw = () => {
-      if (thumb.current) thumb.current.style.clipPath = thumbClip(left.at, right.at);
-    };
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      for (const edge of [left, right]) Object.assign(edge, { at: edge.to, speed: 0 });
-      draw();
-      return;
-    }
-
-    let last = performance.now();
-    let frame = requestAnimationFrame(function tick(now) {
-      // Fixed small steps keep the spring stable after a dropped frame or a background tab.
-      for (let ms = Math.min(now - last, MAX_FRAME_MS); ms > 0; ms -= STEP_MS) {
-        step(left, Math.min(ms, STEP_MS) / 1000);
-        step(right, Math.min(ms, STEP_MS) / 1000);
-      }
-      last = now;
-      draw();
-      if (isMoving(left) || isMoving(right)) frame = requestAnimationFrame(tick);
+    const { start, end } = edges.current;
+    return springEdges(edges.current, index / 2, (index + 1) / 2, 0.0005, () => {
+      if (thumb.current) thumb.current.style.clipPath = thumbClip(start.at, end.at);
     });
-    return () => cancelAnimationFrame(frame);
   }, [index]);
 
   return (
