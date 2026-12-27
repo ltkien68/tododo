@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 
 function Panel({ title, meta, href, more, className, children }: { title: string; meta?: string; href: string; more: string; className?: string; children: React.ReactNode }) {
   return (
-    <Card className={cn("rounded-2xl [--card-spacing:--spacing(5)]", className)}>
+    <Card className={cn("h-100 rounded-2xl [--card-spacing:--spacing(5)]", className)}>
       <CardHeader>
         <CardTitle className="font-semibold">
           {title}
@@ -36,7 +36,7 @@ function Panel({ title, meta, href, more, className, children }: { title: string
           </Link>
         </CardAction>
       </CardHeader>
-      <CardContent>{children}</CardContent>
+      <CardContent className="-my-1 flex min-h-0 flex-1 flex-col overflow-y-auto py-1">{children}</CardContent>
     </Card>
   );
 }
@@ -51,7 +51,7 @@ function Tasks({ today }: { today: string }) {
   return (
     <Panel title="Task hôm nay" meta={all.length ? `${all.filter((t) => tickedOn(t, today)).length}/${all.length}` : undefined} href="/hom-nay" more="Xem tất cả" className="lg:col-span-7">
       <form
-        className="relative mb-2"
+        className="sticky -top-1 z-10 -mt-1 bg-card pt-1 pb-2"
         onSubmit={(e) => {
           e.preventDefault();
           const v = title.trim();
@@ -60,8 +60,10 @@ function Tasks({ today }: { today: string }) {
           setTitle("");
         }}
       >
-        <Plus className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Thêm task mới" aria-label="Thêm task mới" enterKeyHint="done" autoComplete="off" className="h-10 rounded-xl pl-9" />
+        <div className="relative">
+          <Plus className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Thêm task mới" aria-label="Thêm task mới" enterKeyHint="done" autoComplete="off" className="h-10 rounded-xl pl-9" />
+        </div>
       </form>
       {all.length ? <div className="[&>*:last-child]:border-b-0">{all.map((t) => <TaskRow key={t.id} t={t} />)}</div> : <p className={empty}>Không còn việc nào hôm nay.</p>}
     </Panel>
@@ -131,7 +133,7 @@ function Finance({ today }: { today: string }) {
           );
         })}
       </div>
-      <ChartContainer config={BARS} className="aspect-auto h-36 w-full">
+      <ChartContainer config={BARS} className="aspect-auto min-h-36 w-full flex-1">
         <BarChart data={days} accessibilityLayer>
           <XAxis dataKey="name" tickLine={false} axisLine={false} />
           {/* căn bậc hai để ngày chi nhỏ vẫn thấy cột cạnh ngày lãnh lương */}
@@ -197,7 +199,7 @@ export function HomeView() {
       <p className="mt-1 text-muted-foreground" aria-live="polite">
         {tl + hl ? `Còn ${[tl && `${tl} task`, hl && `${hl} thói quen`].filter(Boolean).join(" và ")} chưa xong` : "Xong hết việc hôm nay"}
       </p>
-      <div className="mt-6 grid items-start gap-4 lg:grid-cols-12">
+      <div className="mt-6 grid gap-4 lg:grid-cols-12">
         <Tasks today={today} />
         <Habits today={today} />
         <Finance today={today} />
