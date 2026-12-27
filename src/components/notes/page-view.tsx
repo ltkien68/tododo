@@ -84,7 +84,7 @@ export function NotesHome() {
       <div className="mx-auto max-w-3xl px-4 py-6 duration-200 animate-in fade-in md:px-8 md:py-10">
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-3xl font-semibold tracking-tight">Ghi chú</h1>
-          <Button variant="outline" className="h-9 gap-1.5 px-3" onClick={() => router.push(`/ghi-chu/${create(null).id}`)}>
+          <Button className="h-9 gap-1.5 bg-[#22a855] px-3 text-white hover:bg-[#22a855]/85" onClick={() => router.push(`/ghi-chu/${create(null).id}`)}>
             <Plus /> Trang mới
           </Button>
         </div>
