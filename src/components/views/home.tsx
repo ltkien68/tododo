@@ -21,8 +21,7 @@ import { useStore } from "@/lib/store";
 import { tickedOn } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-// chữ và mũi tên chồng một ô grid để link không đổi kích thước khi hover
-const swap = "[grid-area:1/1] transition-[opacity,translate,filter] duration-200 ease-[cubic-bezier(.23,1,.32,1)]";
+const glide = "transition-[opacity,translate,scale] duration-200 ease-[cubic-bezier(.23,1,.32,1)]";
 
 function Panel({ title, meta, href, more, className, children }: { title: string; meta?: string; href: string; more: string; className?: string; children: React.ReactNode }) {
   return (
@@ -33,12 +32,13 @@ function Panel({ title, meta, href, more, className, children }: { title: string
           {meta && <span className="ml-2 text-[13px] font-normal text-muted-foreground tabular-nums">{meta}</span>}
         </CardTitle>
         <CardAction>
-          <Link href={href} className="group grid place-items-center rounded text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
-            <span className={cn(swap, "group-hover:translate-x-2 group-hover:opacity-0 group-hover:blur-[2px] group-focus-visible:translate-x-2 group-focus-visible:opacity-0 group-focus-visible:blur-[2px]")}>{more}</span>
-            <ChevronRight
-              aria-hidden
-              className={cn(swap, "size-5 -translate-x-2 opacity-0 blur-[2px] group-hover:translate-x-0 group-hover:opacity-100 group-hover:blur-none group-focus-visible:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:blur-none")}
-            />
+          <Link href={href} className="group relative flex items-center gap-0.5 rounded text-[13px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+            <span className={cn(glide, "group-hover:translate-x-2 group-hover:scale-0 group-hover:opacity-0 group-focus-visible:translate-x-2 group-focus-visible:scale-0 group-focus-visible:opacity-0")}>{more}</span>
+            <ChevronRight aria-hidden className="size-4 opacity-0" />
+            {/* lớp phủ rộng bằng link để mũi tên tính được quãng đường ra giữa bằng % */}
+            <span aria-hidden className={cn(glide, "absolute inset-0 flex items-center justify-end group-hover:translate-x-[calc(0.5rem-50%)] group-focus-visible:translate-x-[calc(0.5rem-50%)]")}>
+              <ChevronRight className="size-4" />
+            </span>
           </Link>
         </CardAction>
       </CardHeader>
