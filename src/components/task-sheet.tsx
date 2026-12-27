@@ -183,8 +183,10 @@ function Body({ t }: { t: Task }) {
         <Section title="Việc con">
           {t.subs.map((s) => (
             <div key={s.id} className="flex min-h-12 items-center gap-3 border-b px-1">
-              <Checkbox checked={s.done} onCheckedChange={() => toggleSub(t.id, s.id)} aria-label="Đánh dấu xong" className="size-5 rounded-md after:-inset-3" />
-              <span className={cn("min-w-0 flex-1 break-words", s.done && "text-muted-foreground line-through")}>{s.title}</span>
+              <Checkbox checked={s.done} onCheckedChange={() => toggleSub(t.id, s.id)} aria-label="Đánh dấu xong" className="tick size-5 rounded-md after:-inset-3" />
+              <span className={cn("min-w-0 flex-1 break-words transition-colors", s.done && "text-muted-foreground")}>
+                <span className="strike" data-on={s.done}>{s.title}</span>
+              </span>
               <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" onClick={() => removeSub(t.id, s.id)} aria-label="Xóa việc con">
                 <X />
               </Button>

@@ -11,7 +11,7 @@ export type Block = {
   pageId?: string; // page link
 };
 
-export type Page = { id: string; parentId: string | null; title: string; blocks: Block[] };
+export type Page = { id: string; parentId: string | null; title: string; blocks: Block[]; updatedAt: string };
 
 export const BLOCK_TYPES: BlockType[] = ["p", "h1", "h2", "h3", "bullet", "todo", "toggle", "code", "table", "page"];
 export const hasText = (b: Block) => b.type !== "table" && b.type !== "page";

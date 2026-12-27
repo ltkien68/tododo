@@ -143,3 +143,16 @@
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* gạch chữ chạy trái sang phải khi tích, thu về khi bỏ tích */
+.strike { background: linear-gradient(currentColor, currentColor) left 55% / 0% 1px no-repeat; transition: background-size 320ms cubic-bezier(.23, 1, .32, 1); }
+.strike[data-on="true"] { background-size: 100% 1px; }
+
+/* ô tích: nét vẽ tay như dấu tích trong logo; đổi màu bằng --c */
+[data-slot="checkbox"].tick { --c: #22a855; transition: border-color 150ms, background-color 150ms, scale 140ms; }
+.tick:active { scale: .92; }
+.tick [data-slot="checkbox-indicator"] { display: none; }
+.tick::before { content: ""; position: absolute; left: 0; bottom: 0; width: 130%; height: 120%; background: var(--c); clip-path: inset(0 100% 0 0); transition: clip-path 220ms cubic-bezier(.23, 1, .32, 1);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13c3 2 5 4 6 6C14 12 18 7 23 4'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+[data-slot="checkbox"].tick[data-checked] { border-color: var(--c); background: color-mix(in oklab, var(--c) 12%, transparent); }
+.tick[data-checked]::before { clip-path: inset(0); }

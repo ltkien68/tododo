@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTheme } from "next-themes";
-import { CalendarDays, CalendarPlus, ChartColumn, ChartPie, KeyRound, Landmark, LayoutGrid, ListTodo, LogOut, Menu, Moon, NotebookPen, PiggyBank, Receipt, Repeat, Search, Sun, type LucideIcon } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChartColumn, ChartPie, House, KeyRound, Landmark, LayoutGrid, ListTodo, LogOut, Menu, Moon, NotebookPen, PiggyBank, Receipt, Repeat, Search, Sun, type LucideIcon } from "lucide-react";
 import type { User } from "@/components/account-menu";
 import { PasswordDialog } from "@/components/password-dialog";
 import { SECTIONS, type Item } from "@/components/sidebar";
@@ -63,8 +63,12 @@ export function MobileTabs({ user }: { user: User }) {
         <SheetContent side="bottom" className="max-h-[85dvh] gap-0 overflow-y-auto rounded-t-2xl p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
           <SheetTitle className="px-3 pt-1 pb-0.5">{user.name}</SheetTitle>
           <SheetDescription className="px-3 pb-2">{user.email}</SheetDescription>
+          <Link href="/" onClick={() => setMenu(false)} className={cn(link, "font-medium", pathname === "/" && "bg-muted")}>
+            <House className="size-[18px] text-muted-foreground" />
+            Trang chủ
+          </Link>
           {sections.map((s) => (
-            <Link key={s.key} href={s.items[0].href} onClick={() => setMenu(false)} className={cn(link, "font-medium", s.key === current.key && "bg-muted")}>
+            <Link key={s.key} href={s.items[0].href} onClick={() => setMenu(false)} className={cn(link, "font-medium", pathname !== "/" && s.key === current.key && "bg-muted")}>
               <s.icon className="size-[18px] text-muted-foreground" />
               {s.label}
             </Link>

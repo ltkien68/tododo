@@ -94,10 +94,12 @@ export function TaskRow({ t, showDate, locked, day }: { t: Task; showDate?: bool
       className="group flex min-h-14 cursor-pointer items-center border-b outline-none transition-colors hover:bg-muted/60 focus-visible:bg-muted/60"
     >
       <div className="grid size-12 shrink-0 place-items-center" onClick={(e) => e.stopPropagation()}>
-        <Checkbox checked={ticked} onCheckedChange={() => toggle(t.id)} disabled={locked} aria-label="Đánh dấu xong" className="size-5 rounded-md after:-inset-3.5" />
+        <Checkbox checked={ticked} onCheckedChange={() => toggle(t.id)} disabled={locked} aria-label="Đánh dấu xong" className="tick size-5 rounded-md after:-inset-3.5" />
       </div>
       <div className="min-w-0 flex-1 py-2">
-        <div className={cn("truncate text-[15px] transition-colors", ticked && "text-muted-foreground line-through")}>{t.title}</div>
+        <div className={cn("truncate text-[15px] transition-colors", ticked && "text-muted-foreground")}>
+          <span className="strike" data-on={ticked}>{t.title}</span>
+        </div>
         <TaskMeta t={t} showDate={showDate} />
       </div>
       <QuadBadge quad={t.quad} className="ml-2" />

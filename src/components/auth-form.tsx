@@ -35,7 +35,7 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
       setBusy(false);
       return;
     }
-    router.push("/hom-nay");
+    router.push("/");
     router.refresh();
   }
 

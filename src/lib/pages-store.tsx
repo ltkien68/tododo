@@ -45,7 +45,7 @@ export function PagesProvider({ initial, children }: { initial: Page[]; children
 
   const create = useCallback(
     (parentId: string | null) => {
-      const p: Page = { id: crypto.randomUUID(), parentId, title: "", blocks: [{ id: crypto.randomUUID(), type: "p", text: "" }] };
+      const p: Page = { id: crypto.randomUUID(), parentId, title: "", blocks: [{ id: crypto.randomUUID(), type: "p", text: "" }], updatedAt: new Date().toISOString() };
       setPages((x) => [...x, p]);
       run(() => createPage({ id: p.id, parentId, title: "" }));
       return p;
@@ -53,11 +53,11 @@ export function PagesProvider({ initial, children }: { initial: Page[]; children
     [run],
   );
   const rename = useCallback((id: string, title: string) => {
-    setPages((x) => x.map((p) => (p.id === id ? { ...p, title } : p)));
+    setPages((x) => x.map((p) => (p.id === id ? { ...p, title, updatedAt: new Date().toISOString() } : p)));
     save(id, { title });
   }, [save]);
   const setBlocks = useCallback((id: string, blocks: Block[]) => {
-    setPages((x) => x.map((p) => (p.id === id ? { ...p, blocks } : p)));
+    setPages((x) => x.map((p) => (p.id === id ? { ...p, blocks, updatedAt: new Date().toISOString() } : p)));
     save(id, { blocks });
   }, [save]);
   const remove = useCallback((id: string) => {

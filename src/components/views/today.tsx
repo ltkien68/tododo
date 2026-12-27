@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,14 +11,29 @@ import { onDay, type Task } from "@/lib/types";
 
 export const byTime = (a: Task, b: Task) => Number(a.done) - Number(b.done) || (a.start ?? "99").localeCompare(b.start ?? "99");
 
+/** Tasks of a day. A ticked task keeps its place until the strike has played, then sinks. */
+export function useDayTasks(day: string) {
+  const { tasks } = useStore();
+  const [settled, setSettled] = useState(tasks);
+  useEffect(() => {
+    const t = setTimeout(setSettled, 450, tasks);
+    return () => clearTimeout(t);
+  }, [tasks]);
+  const done = new Map(settled.map((t) => [t.id, t.done]));
+  const was = (t: Task) => ({ ...t, done: done.get(t.id) ?? t.done });
+  const order = (a: Task, b: Task) => byTime(was(a), was(b));
+  const today = todayISO();
+  const late = day === today ? tasks.filter((t) => t.date && (t.endDate ?? t.date) < today && !was(t).done).sort(order) : [];
+  return { late, todays: tasks.filter((t) => onDay(t, day)).sort(order) };
+}
+
 export function TodayView() {
-  const { tasks, create } = useStore();
+  const { create } = useStore();
   const [title, setTitle] = useState("");
   const today = todayISO();
   const [day, setDay] = useState(today);
   const isToday = day === today; // other days are read-only: tasks can only be ticked on the day itself
-  const late = isToday ? tasks.filter((t) => t.date && (t.endDate ?? t.date) < today && !t.done).sort(byTime) : [];
-  const todays = tasks.filter((t) => onDay(t, day)).sort(byTime);
+  const { late, todays } = useDayTasks(day);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 duration-200 animate-in fade-in slide-in-from-bottom-1 md:px-8 md:py-10">

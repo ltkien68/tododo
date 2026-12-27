@@ -4,7 +4,7 @@ import { Logo } from "@/components/logo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookHeart, BookOpen, ChevronRight, ListTodo, NotebookPen, Plus, Repeat, Search, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import { BookHeart, BookOpen, ChevronRight, House, ListTodo, NotebookPen, Plus, Repeat, Search, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { AccountMenu, type User } from "@/components/account-menu";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
@@ -71,10 +71,10 @@ export function Sidebar({ user }: { user: User }) {
 
   return (
     <aside className="hidden flex-col gap-5 overflow-y-auto border-r bg-sidebar p-3 md:flex">
-      <div className="flex items-baseline gap-1 px-3 pt-2 text-[17px] font-semibold tracking-tight">
+      <Link href="/" aria-label="Tododo, về trang chủ" className="flex items-baseline gap-1 self-start rounded-lg px-3 pt-2 text-[17px] font-semibold tracking-tight outline-none transition-opacity hover:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/50">
         <Logo className="size-6 translate-y-px" />
         Tododo
-      </div>
+      </Link>
 
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -92,6 +92,10 @@ export function Sidebar({ user }: { user: User }) {
       </div>
 
       <nav className="flex flex-col gap-1">
+        <Link href="/" className={cn(row, "shrink-0 gap-2.5 px-3 font-medium hover:bg-muted", pathname === "/" && "bg-muted")}>
+          <House className="size-[18px] text-muted-foreground" />
+          Trang chủ
+        </Link>
         {SECTIONS.map((sec) => {
           const s: Sec = sec.key === "notes" ? { ...sec, items: pages.filter((p) => !p.parentId).map((p) => ({ href: `/ghi-chu/${p.id}`, label: p.title || "Chưa đặt tên", color: sec.soon })) } : sec;
           const open = openMap[s.key] ?? s.items.length > 0;
