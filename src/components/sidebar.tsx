@@ -33,7 +33,15 @@ export const SECTIONS: Sec[] = [
   { key: "habits", label: "Thói quen", icon: Repeat, soon: "#af52de", items: [{ href: "/habits", label: "Thói quen", color: "#ff9500" }] },
   { key: "books", label: "Sách", icon: BookOpen, soon: "#ff2d55", items: [] },
   { key: "notes", label: "Ghi chú", icon: NotebookPen, soon: "#ffcc00", items: [] },
-  { key: "diary", label: "Nhật ký", icon: BookHeart, soon: "#5ac8fa", items: [] },
+  { key: "diary", label: "Nhật ký", icon: BookHeart, soon: "#5ac8fa",
+    items: [
+      { href: "/nhat-ky", label: "Nhật ký", color: "#5ac8fa" },
+      { href: "/nhat-ky/thu-tay", label: "Thư tay", color: "#ff9500" },
+      { href: "/nhat-ky/biet-on", label: "Biết ơn", color: "#ff2d55" },
+      { href: "/nhat-ky/chep-kinh", label: "Chép kinh", color: "#af52de" },
+      { href: "/nhat-ky/nhin-lai", label: "Nhìn lại", color: "#34c759" },
+    ],
+  },
   {
     key: "finance",
     label: "Tài chính",

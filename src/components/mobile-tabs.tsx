@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTheme } from "next-themes";
-import { CalendarDays, CalendarPlus, ChartColumn, ChartPie, House, KeyRound, Landmark, LayoutGrid, ListTodo, LogOut, Menu, Moon, NotebookPen, PiggyBank, Receipt, Repeat, Search, Sun, type LucideIcon } from "lucide-react";
+import { BookHeart, CalendarCheck, Heart, Mail, ScrollText, CalendarDays, CalendarPlus, ChartColumn, ChartPie, House, KeyRound, Landmark, LayoutGrid, ListTodo, LogOut, Menu, Moon, NotebookPen, PiggyBank, Receipt, Repeat, Search, Sun, type LucideIcon } from "lucide-react";
 import type { User } from "@/components/account-menu";
 import { PasswordDialog } from "@/components/password-dialog";
 import { SECTIONS, type Item } from "@/components/sidebar";
@@ -22,6 +22,11 @@ const ICONS: Record<string, LucideIcon> = {
   "/ma-tran": LayoutGrid,
   "/habits": Repeat,
   "/ghi-chu": NotebookPen,
+  "/nhat-ky": BookHeart,
+  "/nhat-ky/thu-tay": Mail,
+  "/nhat-ky/biet-on": Heart,
+  "/nhat-ky/chep-kinh": ScrollText,
+  "/nhat-ky/nhin-lai": CalendarCheck,
   "/tai-chinh": ChartPie,
   "/tai-chinh/giao-dich": Receipt,
   "/tai-chinh/thong-ke": ChartColumn,
@@ -29,7 +34,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/tai-chinh/tiet-kiem": PiggyBank,
 };
 
-// The bar shows the children of the section you are in; the parents (Task, Habits, Notes, Finance) live in the menu.
+// The bar shows the children of the section you are in; the parents (Task, Habits, Notes, Diary, Finance) live in the menu.
 const NOTES: Item = { href: "/ghi-chu", label: "Ghi chú", color: "#ffcc00", match: "/ghi-chu" };
 const sections = SECTIONS.map((s) => (s.key === "notes" ? { ...s, items: [NOTES] } : s)).filter((s) => s.items.length > 0);
 const isActive = (i: Item, path: string) => (i.match ? path.startsWith(i.match) : path === i.href);

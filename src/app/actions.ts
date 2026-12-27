@@ -2,9 +2,11 @@
 
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { attachment, debt, habit, habitCheck, debtPayment, financeSetting, page, saving, savingEntry, subtask, task, txn } from "@/db/schema";
+import { attachment, debt, diaryEntry, diaryKey, habit, habitCheck, debtPayment, financeSetting, page, saving, savingEntry, subtask, task, txn } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { todayISO } from "@/lib/date";
+import { DIARY_KINDS, isWritable, type SealedEntry } from "@/lib/diary";
+import type { WrappedKey } from "@/lib/diary-crypto";
 import { normalizeUrl } from "@/lib/url";
 import { GROUPS, QUADS, REPEATS, type TaskPatch } from "@/lib/types";
 import { CATS, MAX_AMOUNT, type Debt, type Entry, type Payment, type Saving, type Txn } from "@/lib/finance";
@@ -348,4 +350,54 @@ export async function uncheckHabit(habitId: string, day: string) {
   const userId = await me();
   onlyToday(day);
   await db.delete(habitCheck).where(and(eq(habitCheck.habitId, id(habitId)), eq(habitCheck.date, reqDate(day)), eq(habitCheck.userId, userId)));
+}
+
+/* Diary: everything arrives already encrypted. */
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const base64 = (v: unknown, max: number) => {
+  const s = text(v, max);
+  if (!BASE64.test(s)) throw new Error("Invalid data");
+  return s;
+};
+const writableDate = (v: unknown) => {
+  if (typeof v !== "string" || !DATE.test(v) || !isWritable(v)) throw new Error("Only today can be written");
+  return v;
+};
+
+export async function loadDiary(): Promise<{ wrappedKey: WrappedKey | null; entries: SealedEntry[] }> {
+  const userId = await me();
+  // shortcut: sends every entry at once, page by year once a diary grows to thousands of entries.
+  const [[key], rows] = await Promise.all([
+    db.select().from(diaryKey).where(eq(diaryKey.userId, userId)),
+    db.select().from(diaryEntry).where(eq(diaryEntry.userId, userId)).orderBy(diaryEntry.date, diaryEntry.updatedAt),
+  ]);
+  return {
+    wrappedKey: key ? { salt: key.salt, iv: key.iv, data: key.data } : null,
+    entries: rows.map((r) => ({ id: r.id, kind: r.kind as SealedEntry["kind"], date: r.date, iv: r.iv, data: r.data })),
+  };
+}
+
+export async function createDiaryPassphrase(wrapped: WrappedKey) {
+  const userId = await me();
+  const values = { userId, salt: base64(wrapped.salt, 100), iv: base64(wrapped.iv, 100), data: base64(wrapped.data, 200) };
+  // Never overwrite a key: every entry written with it would become unreadable.
+  const created = await db.insert(diaryKey).values(values).onConflictDoNothing().returning();
+  if (created.length === 0) throw new Error("Passphrase already set");
+}
+
+export async function saveDiaryEntry(entry: SealedEntry) {
+  const userId = await me();
+  const date = writableDate(entry.date);
+  const cipher = { iv: base64(entry.iv, 100), data: base64(entry.data, 500_000), updatedAt: new Date() };
+  const saved = await db
+    .insert(diaryEntry)
+    .values({ id: id(entry.id), userId, kind: oneOf(entry.kind, DIARY_KINDS), date, ...cipher })
+    .onConflictDoUpdate({ target: diaryEntry.id, set: cipher, setWhere: and(eq(diaryEntry.userId, userId), eq(diaryEntry.date, date)) })
+    .returning({ id: diaryEntry.id });
+  if (saved.length === 0) throw new Error("Not found");
+}
+
+export async function deleteDiaryEntry(entryId: string, date: string) {
+  const userId = await me();
+  await db.delete(diaryEntry).where(and(eq(diaryEntry.id, id(entryId)), eq(diaryEntry.userId, userId), eq(diaryEntry.date, writableDate(date))));
 }

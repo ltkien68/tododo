@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { bigint, boolean, date, doublePrecision, index, integer, jsonb, uniqueIndex, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 /* Better Auth tables (names and columns are fixed by the library) */
@@ -185,4 +186,31 @@ export const habitCheck = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("habit_check_day_idx").on(t.habitId, t.date), index("habit_check_user_idx").on(t.userId)],
+);
+
+/* Diary: titles and text are encrypted in the browser; the server only sees ciphertext, kind and date. */
+export const diaryKey = pgTable("diary_key", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  salt: text("salt").notNull(),
+  iv: text("iv").notNull(),
+  data: text("data").notNull(), // data key wrapped by the diary passphrase
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const diaryEntry = pgTable(
+  "diary_entry",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // day | letter | gratitude | sutra
+    date: date("date", { mode: "string" }).notNull(),
+    iv: text("iv").notNull(),
+    data: text("data").notNull(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("diary_entry_user_idx").on(t.userId, t.date),
+    // one entry per day, except letters
+    uniqueIndex("diary_entry_day_idx").on(t.userId, t.kind, t.date).where(sql`${t.kind} <> 'letter'`),
+  ],
 );
