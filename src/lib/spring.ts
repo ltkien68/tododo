@@ -1,5 +1,12 @@
 /* A highlight whose two edges are separate springs: the leading one is stiffer, so it stretches, then the tail catches up. */
 
+// Lò xo giảm chấn tới hạn kiểu Apple cho CSS và WAAPI: rời chỗ êm, hãm êm, không nảy
+const SPRING_STEPS = 24;
+export const APPLE_SPRING = `linear(${Array.from({ length: SPRING_STEPS + 1 }, (_, step) => {
+  const t = (8.5 * step) / SPRING_STEPS;
+  return step === SPRING_STEPS ? 1 : (1 - (1 + t) * Math.exp(-t)).toFixed(4);
+}).join(",")})`;
+
 const LEAD = { stiffness: 420, damping: 30 };
 const TAIL = { stiffness: 170, damping: 19 };
 const STEP_MS = 4;

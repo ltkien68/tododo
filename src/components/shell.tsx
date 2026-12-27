@@ -16,18 +16,13 @@ import { FinanceProvider } from "@/lib/finance-store";
 import { HabitsProvider } from "@/lib/habits-store";
 import { HealthProvider } from "@/lib/health-store";
 import { PagesProvider } from "@/lib/pages-store";
+import { APPLE_SPRING } from "@/lib/spring";
 import { cn, SIDEBAR_COOKIE } from "@/lib/utils";
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 const SLIDE_ID = "sidebar-slide";
 const SLIDE_MS = 500;
-// Lò xo giảm chấn tới hạn kiểu Apple: rời chỗ êm, hãm êm, không nảy
-const SPRING_STEPS = 24;
-const SPRING_EASING = `linear(${Array.from({ length: SPRING_STEPS + 1 }, (_, step) => {
-  const t = (8.5 * step) / SPRING_STEPS;
-  return step === SPRING_STEPS ? 1 : (1 - (1 + t) * Math.exp(-t)).toFixed(4);
-}).join(",")})`;
-const SLIDE_TIMING: KeyframeAnimationOptions = { id: SLIDE_ID, duration: SLIDE_MS, easing: SPRING_EASING };
+const SLIDE_TIMING: KeyframeAnimationOptions = { id: SLIDE_ID, duration: SLIDE_MS, easing: APPLE_SPRING };
 
 const leftOf = (element: Element) => element.getBoundingClientRect().left;
 
@@ -72,7 +67,7 @@ export function Shell({ sidebarOpen, initial, pages, user, children }: { sidebar
       <div className={cn("relative grid h-dvh overflow-clip", isOpen ? "md:grid-cols-[256px_1fr]" : "md:grid-cols-[48px_1fr]")}>
         {/* Thanh bên nằm yên phía dưới, nội dung trượt đè lên hoặc nhường chỗ */}
         <div className="absolute inset-y-0 left-0 hidden w-64 bg-sidebar md:block">
-          <div className={cn("h-full transition-[translate,opacity,visibility] motion-reduce:transition-none", !isOpen && "invisible -translate-x-52 opacity-0")} style={{ transitionDuration: `${SLIDE_MS}ms`, transitionTimingFunction: SPRING_EASING }}>
+          <div className={cn("h-full transition-[translate,opacity,visibility] motion-reduce:transition-none", !isOpen && "invisible -translate-x-52 opacity-0")} style={{ transitionDuration: `${SLIDE_MS}ms`, transitionTimingFunction: APPLE_SPRING }}>
             <Sidebar user={user} onHide={() => toggleSidebar(false)} className="h-full" />
           </div>
           {!isOpen && (

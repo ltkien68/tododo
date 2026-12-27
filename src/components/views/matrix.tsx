@@ -6,9 +6,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { quadTone } from "@/components/task-row";
 import { DragGhost } from "@/components/views/chip";
 import { beginDrag } from "@/lib/drag";
+import { APPLE_SPRING } from "@/lib/spring";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { QUADS, type Quad, type Task } from "@/lib/types";
+
+// Ô đang được kéo vào phóng to theo lò xo, nổi lên trên các ô bên cạnh
+const dropZone = "transition-[scale,box-shadow] duration-500 motion-reduce:transition-none";
+const dropActive = "relative z-10 shadow-lg ring-2 ring-ring";
+const dropSpring = { transitionTimingFunction: APPLE_SPRING };
 
 export function MatrixView() {
   const { tasks, patch, toggle, create, setOpenId } = useStore();
@@ -71,7 +77,7 @@ export function MatrixView() {
         {(Object.keys(QUADS) as Quad[]).map((q) => {
           const ts = open.filter((t) => t.quad === q);
           return (
-            <section key={q} data-quad={q} className={cn("flex min-h-52 flex-col gap-2 rounded-2xl border p-4 transition-shadow", quadTone[q], over === q && "ring-2 ring-ring")}>
+            <section key={q} data-quad={q} style={dropSpring} className={cn("flex min-h-52 flex-col gap-2 rounded-2xl border p-4", dropZone, quadTone[q], over === q && [dropActive, "motion-safe:scale-[1.04]"])}>
               <header className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-lg font-semibold">{QUADS[q].label}</h2>
@@ -88,7 +94,7 @@ export function MatrixView() {
         })}
       </div>
 
-      <section data-quad="none" className={cn("mt-3 rounded-2xl border border-dashed p-4 transition-shadow", over === "none" && "ring-2 ring-ring")}>
+      <section data-quad="none" style={dropSpring} className={cn("mt-3 rounded-2xl border border-dashed bg-background p-4", dropZone, over === "none" && [dropActive, "motion-safe:scale-[1.02]"])}>
         <h2 className="text-sm font-medium text-muted-foreground">Chưa phân loại ({loose.length})</h2>
         <div className="mt-2 grid gap-1.5 sm:grid-cols-2">{loose.map(item)}</div>
       </section>
