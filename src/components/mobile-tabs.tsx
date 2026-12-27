@@ -4,10 +4,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTheme } from "next-themes";
-import { BookHeart, CalendarCheck, CalendarHeart, Heart, Scale, Mail, ScrollText, CalendarDays, CalendarPlus, ChartColumn, ChartPie, House, KeyRound, Landmark, LayoutGrid, ListTodo, LogOut, Menu, Moon, NotebookPen, PiggyBank, Receipt, Repeat, Search, Sun, type LucideIcon } from "lucide-react";
+import { BookHeart, CalendarCheck, CalendarHeart, Heart, Scale, Mail, ScrollText, CalendarDays, CalendarPlus, ChartColumn, ChartPie, House, KeyRound, Landmark, LayoutGrid, ListTodo, LogOut, Menu, NotebookPen, PiggyBank, Receipt, Repeat, Search, type LucideIcon } from "lucide-react";
 import type { User } from "@/components/account-menu";
 import { PasswordDialog } from "@/components/password-dialog";
 import { SECTIONS, type Item } from "@/components/sidebar";
+import { ThemeIcon } from "@/components/theme-icon";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
@@ -86,7 +87,7 @@ export function MobileTabs({ user }: { user: User }) {
           </Link>
           <div className="mt-3 border-t pt-2">
             <button className={cn(link, "w-full")} onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
-              {resolvedTheme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+              <ThemeIcon />
               {resolvedTheme === "dark" ? "Giao diện sáng" : "Giao diện tối"}
             </button>
             <button className={cn(link, "w-full")} onClick={() => (setMenu(false), setPw(true))}>
