@@ -4,9 +4,10 @@ import { Logo } from "@/components/logo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookHeart, BookOpen, ChevronRight, HeartPulse, House, ListTodo, NotebookPen, Plus, Repeat, Search, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import { BookHeart, BookOpen, ChevronRight, HeartPulse, House, ListTodo, NotebookPen, PanelLeftClose, Plus, Repeat, Search, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { AccountMenu, type User } from "@/components/account-menu";
 import { SlidingHighlight } from "@/components/sliding-highlight";
+import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { useStore } from "@/lib/store";
@@ -72,7 +73,7 @@ const LAST_PAGE_KEY = "tododo.sidebar.lastPage";
 
 const row = "flex h-9 w-full items-center rounded-lg text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50";
 
-export function Sidebar({ user }: { user: User }) {
+export function Sidebar({ user, onHide, className }: { user: User; onHide: () => void; className?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const { q, setQ } = useStore();
@@ -104,11 +105,16 @@ export function Sidebar({ user }: { user: User }) {
   };
 
   return (
-    <aside className="hidden min-h-0 flex-col gap-5 overflow-hidden border-r bg-sidebar p-3 md:flex">
-      <Link href="/" aria-label="Tododo, về trang chủ" className="flex items-baseline gap-1 self-start rounded-lg px-3 pt-2 text-[17px] font-semibold tracking-tight outline-none transition-opacity hover:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/50">
-        <Logo className="size-6 translate-y-px" />
-        Tododo
-      </Link>
+    <aside className={cn("hidden min-h-0 flex-col gap-5 overflow-hidden border-r bg-sidebar p-3 md:flex", className)}>
+      <div className="flex items-center justify-between">
+        <Link href="/" aria-label="Tododo, về trang chủ" className="flex items-baseline gap-1 rounded-lg px-3 pt-2 text-[17px] font-semibold tracking-tight outline-none transition-opacity hover:opacity-70 focus-visible:ring-3 focus-visible:ring-ring/50">
+          <Logo className="size-6 translate-y-px" />
+          Tododo
+        </Link>
+        <Button variant="ghost" size="icon" onClick={onHide} aria-label="Ẩn thanh bên" title="Ẩn thanh bên" className="text-muted-foreground">
+          <PanelLeftClose />
+        </Button>
+      </div>
 
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
