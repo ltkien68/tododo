@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { useTheme } from "next-themes";
 import { BookHeart, CalendarCheck, CalendarHeart, Heart, Scale, Mail, ScrollText, CalendarDays, CalendarPlus, ChartColumn, ChartPie, House, KeyRound, Landmark, LayoutGrid, ListTodo, LogOut, Menu, NotebookPen, PiggyBank, Receipt, Repeat, Search, type LucideIcon } from "lucide-react";
 import type { User } from "@/components/account-menu";
 import { PasswordDialog } from "@/components/password-dialog";
@@ -11,8 +10,10 @@ import { SECTIONS, type Item } from "@/components/sidebar";
 import { ThemeIcon } from "@/components/theme-icon";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { authClient } from "@/lib/auth-client";
+import { useThemeToggle } from "@/lib/use-theme-toggle";
 import { cn } from "@/lib/utils";
 
+// Các link đều đặt `prefetch`: trang là route động, không tải trước thì mỗi lần bấm phải chờ server
 const tab = "flex h-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] outline-none transition-[color,scale] duration-150 active:scale-95";
 const link = "flex h-11 items-center gap-3 rounded-lg px-3 text-sm outline-none hover:bg-muted active:bg-muted";
 
@@ -45,7 +46,7 @@ const isActive = (i: Item, path: string) => (i.match ? path.startsWith(i.match) 
 export function MobileTabs({ user }: { user: User }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { resolvedTheme, setTheme } = useTheme();
+  const { isDark, toggleTheme } = useThemeToggle();
   const [menu, setMenu] = useState(false);
   const [pw, setPw] = useState(false);
   const current = sections.find((s) => s.items.some((i) => isActive(i, pathname))) ?? sections[0];
@@ -55,7 +56,7 @@ export function MobileTabs({ user }: { user: User }) {
         {current.items.map((i) => {
           const Icon = ICONS[i.href];
           return (
-            <Link key={i.href} href={i.href} className={cn(tab, isActive(i, pathname) ? "font-medium text-foreground" : "text-muted-foreground")}>
+            <Link key={i.href} href={i.href} prefetch className={cn(tab, isActive(i, pathname) ? "font-medium text-foreground" : "text-muted-foreground")}>
               <Icon className="size-5" />
               {i.label}
             </Link>
@@ -71,24 +72,24 @@ export function MobileTabs({ user }: { user: User }) {
         <SheetContent side="bottom" className="max-h-[85dvh] gap-0 overflow-y-auto rounded-t-2xl p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
           <SheetTitle className="px-3 pt-1 pb-0.5">{user.name}</SheetTitle>
           <SheetDescription className="px-3 pb-2">{user.email}</SheetDescription>
-          <Link href="/" onClick={() => setMenu(false)} className={cn(link, "font-medium", pathname === "/" && "bg-muted")}>
+          <Link href="/" prefetch onClick={() => setMenu(false)} className={cn(link, "font-medium", pathname === "/" && "bg-muted")}>
             <House className="size-[18px] text-muted-foreground" />
             Trang chủ
           </Link>
           {sections.map((s) => (
-            <Link key={s.key} href={s.items[0].href} onClick={() => setMenu(false)} className={cn(link, "font-medium", pathname !== "/" && s.key === current.key && "bg-muted")}>
+            <Link key={s.key} href={s.items[0].href} prefetch onClick={() => setMenu(false)} className={cn(link, "font-medium", pathname !== "/" && s.key === current.key && "bg-muted")}>
               <s.icon className="size-[18px] text-muted-foreground" />
               {s.label}
             </Link>
           ))}
-          <Link href="/tim-kiem" onClick={() => setMenu(false)} className={cn(link, "font-medium", pathname === "/tim-kiem" && "bg-muted")}>
+          <Link href="/tim-kiem" prefetch onClick={() => setMenu(false)} className={cn(link, "font-medium", pathname === "/tim-kiem" && "bg-muted")}>
             <Search className="size-[18px] text-muted-foreground" />
             Tìm kiếm
           </Link>
           <div className="mt-3 border-t pt-2">
-            <button className={cn(link, "w-full")} onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+            <button className={cn(link, "w-full")} onClick={toggleTheme}>
               <ThemeIcon />
-              {resolvedTheme === "dark" ? "Giao diện sáng" : "Giao diện tối"}
+              {isDark ? "Giao diện sáng" : "Giao diện tối"}
             </button>
             <button className={cn(link, "w-full")} onClick={() => (setMenu(false), setPw(true))}>
               <KeyRound className="size-4" />

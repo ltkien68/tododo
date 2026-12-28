@@ -2,18 +2,18 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
 import { KeyRound, LogOut } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { PasswordDialog } from "@/components/password-dialog";
 import { ThemeIcon } from "@/components/theme-icon";
 import { authClient } from "@/lib/auth-client";
+import { useThemeToggle } from "@/lib/use-theme-toggle";
 
 export type User = { name: string; email: string };
 
 export function AccountMenu({ user, className, side, children }: { user: User; className?: string; side?: "top" | "bottom"; children: React.ReactNode }) {
   const router = useRouter();
-  const { resolvedTheme, setTheme } = useTheme();
+  const { toggleTheme } = useThemeToggle();
   const [pw, setPw] = useState(false);
   return (
     <>
@@ -27,7 +27,7 @@ export function AccountMenu({ user, className, side, children }: { user: User; c
         </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem className="h-9 gap-2.5" closeOnClick={false} onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+        <DropdownMenuItem className="h-9 gap-2.5" closeOnClick={false} onClick={toggleTheme}>
           <ThemeIcon />
           <span className="dark:hidden">Giao diện tối</span>
           <span className="hidden dark:inline">Giao diện sáng</span>
