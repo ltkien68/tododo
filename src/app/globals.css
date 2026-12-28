@@ -179,3 +179,9 @@
 
 /* đổi sáng/tối: tắt hiệu ứng mờ chồng mặc định để màu mới loang tròn (xem use-theme-toggle) */
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* Đang rê đèn pin soi mật khẩu: chùm sáng không tạo thanh cuộn, kéo ngón tay không cuộn trang */
+html:has([data-torch="on"]) {
+  overflow: hidden;
+  touch-action: none;
+}

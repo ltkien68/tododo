@@ -4,7 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/password-input";
 import { authClient } from "@/lib/auth-client";
 
 export function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -43,9 +43,9 @@ export function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenCh
             <DialogTitle>Đổi mật khẩu</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-3">
-            <Input type="password" value={cur} onChange={(e) => (setCur(e.target.value), setErr(""))} placeholder="Mật khẩu hiện tại" autoComplete="current-password" aria-label="Mật khẩu hiện tại" className="h-11" />
-            <Input type="password" value={next} onChange={(e) => setNext(e.target.value)} placeholder="Mật khẩu mới (tối thiểu 8 ký tự)" autoComplete="new-password" aria-label="Mật khẩu mới" className="h-11" />
-            <Input type="password" value={again} onChange={(e) => setAgain(e.target.value)} placeholder="Nhập lại mật khẩu mới" autoComplete="new-password" aria-label="Nhập lại mật khẩu mới" className="h-11" />
+            <PasswordInput value={cur} onChange={(e) => (setCur(e.target.value), setErr(""))} placeholder="Mật khẩu hiện tại" autoComplete="current-password" aria-label="Mật khẩu hiện tại" className="h-11" />
+            <PasswordInput value={next} onChange={(e) => setNext(e.target.value)} placeholder="Mật khẩu mới (tối thiểu 8 ký tự)" autoComplete="new-password" aria-label="Mật khẩu mới" className="h-11" />
+            <PasswordInput value={again} onChange={(e) => setAgain(e.target.value)} placeholder="Nhập lại mật khẩu mới" autoComplete="new-password" aria-label="Nhập lại mật khẩu mới" className="h-11" />
           </div>
           {(err || (bad && again)) && <p role="alert" className="text-sm text-destructive">{err || bad}</p>}
           <DialogFooter>

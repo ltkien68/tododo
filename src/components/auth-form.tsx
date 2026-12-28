@@ -1,6 +1,7 @@
 "use client";
 
 import { Logo } from "@/components/logo";
+import { PasswordInput } from "@/components/password-input";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -47,7 +48,7 @@ export function AuthForm({ mode }: { mode: "in" | "up" }) {
       <form onSubmit={submit} className="mt-8 flex flex-col gap-3">
         {up && <Input name="name" placeholder="Tên" autoComplete="name" className="h-11" />}
         <Input name="email" type="email" required placeholder="Email" autoComplete="email" className="h-11" />
-        <Input name="password" type="password" required minLength={8} placeholder="Mật khẩu (tối thiểu 8 ký tự)" autoComplete={up ? "new-password" : "current-password"} className="h-11" />
+        <PasswordInput name="password" required minLength={8} placeholder="Mật khẩu (tối thiểu 8 ký tự)" autoComplete={up ? "new-password" : "current-password"} className="h-11" />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" disabled={busy} className="mt-2 h-11">
           {up ? "Đăng ký" : "Đăng nhập"}

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { createDiaryPassphrase, deleteDiaryEntry, loadDiary, saveDiaryEntry } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/password-input";
 import type { DiaryContent, DiaryEntry, SealedEntry } from "@/lib/diary";
 import { createDiaryKey, openDiaryKey, seal, unseal, type WrappedKey } from "@/lib/diary-crypto";
 import { cn } from "@/lib/utils";
@@ -228,10 +228,10 @@ function LockScreen({ onOpen }: { onOpen: (s: Session) => void }) {
             Bài viết được mã hoá ngay trên máy bạn, không ai khác đọc được. Vì vậy nếu quên mật khẩu này, toàn bộ nhật ký sẽ mất và không lấy lại được.
           </p>
         )}
-        <Input type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} aria-label="Mật khẩu nhật ký" placeholder="Mật khẩu nhật ký" autoComplete={isNew ? "new-password" : "current-password"} autoFocus required />
+        <PasswordInput value={passphrase} onChange={(e) => setPassphrase(e.target.value)} aria-label="Mật khẩu nhật ký" placeholder="Mật khẩu nhật ký" autoComplete={isNew ? "new-password" : "current-password"} autoFocus required />
         {isNew && (
           <>
-            <Input type="password" value={again} onChange={(e) => setAgain(e.target.value)} aria-label="Nhập lại mật khẩu" placeholder="Nhập lại mật khẩu" autoComplete="new-password" required />
+            <PasswordInput value={again} onChange={(e) => setAgain(e.target.value)} aria-label="Nhập lại mật khẩu" placeholder="Nhập lại mật khẩu" autoComplete="new-password" required />
             <label className="flex items-start gap-2 text-sm">
               <Checkbox checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} className="mt-0.5" />
               Tôi hiểu quên mật khẩu là mất nhật ký
