@@ -124,7 +124,8 @@ export function PasswordInput({ className, ...props }: Omit<React.ComponentProps
         onKeyUp={repaintText}
         onSelect={repaintText}
         onScroll={repaintText}
-        className={cn("relative pr-9", on && cn(MONOSPACE, "text-transparent caret-foreground selection:bg-transparent selection:text-transparent"), className)}
+        // Ô được tự điền bị trình duyệt ép `color` bằng !important, nên phải giấu chữ bằng text-fill-color
+        className={cn("relative pr-9", on && cn(MONOSPACE, "text-transparent [-webkit-text-fill-color:transparent] caret-foreground selection:bg-transparent selection:text-transparent"), className)}
       />
       <div ref={dotsRef} aria-hidden className={cn(LAYER, !on && "hidden")} />
       <div ref={plainRef} aria-hidden className={cn(LAYER, !on && "hidden")} />
