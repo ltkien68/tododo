@@ -1,4 +1,7 @@
-import type { Column, Filter, Sort } from "./table";
+import type { Column, Filter, Option, Sort } from "./table";
+
+/** Màu của một tag; `at` là lúc chọn màu, bản mới nhất thắng giữa các log. */
+export type TagColor = Option & { at?: number };
 
 export type BlockType = "p" | "h1" | "h2" | "h3" | "bullet" | "number" | "todo" | "toggle" | "code" | "table" | "page";
 
@@ -16,9 +19,10 @@ export type Block = {
   sort?: Sort; // table
   filters?: Filter[]; // table
   pageId?: string; // page link
+  options?: TagColor[]; // dòng Tags của log lỗi
 };
 
-export type Page = { id: string; parentId: string | null; title: string; icon?: string | null; blocks?: Block[]; peek?: string; tagLine?: string; updatedAt: string };
+export type Page = { id: string; parentId: string | null; title: string; icon?: string | null; blocks?: Block[]; peek?: string; tagBlock?: Pick<Block, "text" | "options">; updatedAt: string };
 // `blocks` is absent until the page's content has been fetched; `peek` is its first line until then.
 
 export const BLOCK_TYPES: BlockType[] = ["p", "h1", "h2", "h3", "bullet", "number", "todo", "toggle", "code", "table", "page"];

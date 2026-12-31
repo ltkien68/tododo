@@ -8,7 +8,8 @@ import { Bug, ChevronRight, Code2, FileText, Heading1, Heading2, Heading3, List,
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { edit, flatten, hasText, isListType, listNumbers, MAX_INDENT, newBlock, type Block, type BlockType, type Page } from "@/lib/blocks";
-import { bugLog } from "@/lib/bug-log";
+import { bugLog, isTagBlock } from "@/lib/bug-log";
+import { TagPicker } from "@/components/notes/tag-picker";
 import { usePages } from "@/lib/pages-store";
 import { pasteBlocks } from "@/lib/paste";
 import { PageIcon } from "@/components/notes/page-icon";
@@ -155,7 +156,7 @@ function Row({ b, number }: { b: Block; number?: number }) {
   };
 
   // Previous/next block in reading order, for arrow keys and Backspace.
-  const flat = flatten(root).filter(hasText);
+  const flat = flatten(root).filter((x) => hasText(x) && !isTagBlock(x)); // dòng tag là chip, không có con trỏ
   const idx = flat.findIndex((x) => x.id === b.id);
 
   const onKeyDown = (e: KeyboardEvent, caret: Caret) => {
@@ -248,6 +249,8 @@ function Row({ b, number }: { b: Block; number?: number }) {
   };
 
   if (b.type === "table") return <TableBlock b={b} onChange={(patch) => update(b.id, patch)} onDelete={() => swap(b.id, [], 0)} />;
+
+  if (isTagBlock(b)) return <TagPicker block={b} onChange={(patch) => update(b.id, patch)} onRemove={() => swap(b.id, [], 0)} />;
 
   if (b.type === "page") {
     const p = pages.find((x) => x.id === b.pageId);

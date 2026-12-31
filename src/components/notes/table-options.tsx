@@ -29,7 +29,7 @@ export function Chip({ col, name }: { col: Column; name: string }) {
   return <Badge variant="secondary" className={cn("max-w-full justify-start", className)} style={style}>{name}</Badge>;
 }
 
-function ColorPicker({ name, color, onPick }: { name: string; color: OptionColor; onPick: (color: OptionColor) => void }) {
+export function ColorPicker({ name, color, onPick }: { name: string; color: OptionColor; onPick: (color: OptionColor) => void }) {
   const swatch = paint(color);
 
   return (

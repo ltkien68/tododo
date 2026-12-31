@@ -13,7 +13,7 @@ import { normalizeUrl } from "@/lib/url";
 import { GROUPS, QUADS, REPEATS, type TaskPatch } from "@/lib/types";
 import { CATS, MAX_AMOUNT, type Debt, type Entry, type Payment, type Saving, type Txn } from "@/lib/finance";
 import { HABIT_COLORS, HABIT_ICONS, HEX, type Check, type Habit } from "@/lib/habits";
-import { BLOCK_TYPES, isListType, MAX_INDENT, type Block } from "@/lib/blocks";
+import { BLOCK_TYPES, isListType, MAX_INDENT, type Block, type TagColor } from "@/lib/blocks";
 import { ICON_VALUE } from "@/lib/page-icon";
 import { clampWidth, COL_TYPES, FILTER_OPS, isHexColor, LIMITS, OPTION_COLORS, type Column, type Filter, type Sort } from "@/lib/table";
 
@@ -150,6 +150,8 @@ const cleanColumns = (v: unknown): Column[] =>
       options: list(c.options, LIMITS.options).map((o) => ({ name: text(o.name, LIMITS.optionName), color: optionColor(o.color) })),
     }),
   }));
+const cleanTagColors = (v: unknown): TagColor[] =>
+  list(v, LIMITS.options).map((o) => ({ name: text(o.name, LIMITS.optionName), color: optionColor(o.color), at: Number(o.at) || 0 }));
 const cleanSort = (v: unknown): Sort => {
   const s = v as Record<string, unknown>;
   return { col: text(s?.col, 36), dir: oneOf(s?.dir, ["asc", "desc"] as const) };
@@ -184,6 +186,7 @@ function cleanBlocks(v: unknown, depth = 0, budget = { n: 0 }): Block[] {
       if (b.filters !== undefined) out.filters = cleanFilters(b.filters);
     }
     if (out.type === "page") out.pageId = id(b.pageId);
+    if (out.type === "p" && b.options !== undefined) out.options = cleanTagColors(b.options);
     return out;
   });
 }

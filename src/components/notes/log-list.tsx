@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Bug, Plus, Search } from "lucide-react";
+import { Bug, Check, Plus, Search } from "lucide-react";
 import { PageIcon } from "@/components/notes/page-icon";
-import { Badge } from "@/components/ui/badge";
+import { Chip } from "@/components/notes/table-options";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { bugLog, filterLogs, toLogs } from "@/lib/bug-log";
+import { bugLog, filterLogs, tagPalette, toLogs } from "@/lib/bug-log";
 import { usePages } from "@/lib/pages-store";
 
 export function LogList() {
@@ -20,7 +20,8 @@ export function LogList() {
   const [chosenTags, setChosenTags] = useState<string[]>([]);
 
   const logs = toLogs(pages);
-  const allTags = [...new Set(logs.flatMap((log) => log.tags))].sort((a, b) => a.localeCompare(b, "vi"));
+  const palette = tagPalette(logs);
+  const allTags = palette.options!.map((option) => option.name);
   // Tag vừa bị xóa khỏi mọi log thì không được tiếp tục lọc ngầm
   const selectedTags = chosenTags.filter((tag) => allTags.includes(tag));
   const found = filterLogs(logs, query, selectedTags);
@@ -47,7 +48,7 @@ export function LogList() {
               <Bug />
             </EmptyMedia>
             <EmptyTitle>Chưa có log nào</EmptyTitle>
-            <EmptyDescription>Bấm &quot;Log mới&quot;, hoặc thêm một dòng &quot;Tags: css, autofill&quot; vào ghi chú đã viết.</EmptyDescription>
+            <EmptyDescription>Bấm &quot;Log mới&quot;, hoặc gõ &quot;Tags:&quot; vào ghi chú đã viết.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (
@@ -60,7 +61,8 @@ export function LogList() {
             <ToggleGroup multiple variant="outline" size="sm" value={selectedTags} onValueChange={setChosenTags} aria-label="Lọc theo tag" className="mt-3 w-full flex-wrap">
               {allTags.map((tag) => (
                 <ToggleGroupItem key={tag} value={tag}>
-                  {tag}
+                  {selectedTags.includes(tag) && <Check data-icon="inline-start" />}
+                  <Chip col={palette} name={tag} />
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
@@ -74,7 +76,7 @@ export function LogList() {
                     <span className="font-medium">{page.title || "Chưa đặt tên"}</span>
                     {tags.length > 0 && (
                       <span className="flex flex-wrap gap-1">
-                        {tags.map((tag) => <Badge key={tag} variant="secondary">{tag}</Badge>)}
+                        {tags.map((tag) => <Chip key={tag} col={palette} name={tag} />)}
                       </span>
                     )}
                   </span>
