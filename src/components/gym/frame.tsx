@@ -16,7 +16,7 @@ export function GymFrame({ children }: { children: React.ReactNode }) {
   const { ready, libraryOpen } = useGym();
   const [editing, setEditing] = useState<Editing | null>(null);
   const pathname = usePathname();
-  const showLibrary = libraryOpen && pathname !== `${GYM_ROOT}/bai-tap`;
+  const showLibrary = libraryOpen && !pathname.startsWith(`${GYM_ROOT}/bai-tap`);
 
   return (
     <LoadingGate ready={ready}>

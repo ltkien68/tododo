@@ -5,10 +5,13 @@ import { toast } from "sonner";
 import * as api from "@/app/actions";
 import { fetchGym } from "@/app/load-actions";
 import { todayISO } from "@/lib/date";
+import { DEFAULT_EXERCISES, type Exercise } from "@/lib/gym-exercises";
 import { applyChanges, type Done, type Gym, type PlanChange } from "@/lib/gym";
 import { useLoadOnce } from "@/lib/use-load-once";
 
 type Store = Gym & {
+  exercises: Exercise[];
+  setExercises: (update: (current: Exercise[]) => Exercise[]) => void;
   ready: boolean;
   load: () => void;
   change: (changes: PlanChange[]) => void;
@@ -35,10 +38,15 @@ export function useGym() {
 
 export function GymProvider({ children }: { children: React.ReactNode }) {
   const [gym, setGym] = useState<Gym>({ plans: [], done: [] });
+  const [exercises, setExercises] = useState(DEFAULT_EXERCISES);
   const [cursor, setCursor] = useState(todayISO);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  const { ready, load } = useLoadOnce(fetchGym, setGym);
+  const apply = useCallback(({ exercises, plans, done }: Awaited<ReturnType<typeof fetchGym>>) => {
+    setExercises(exercises);
+    setGym({ plans, done });
+  }, []);
+  const { ready, load } = useLoadOnce(fetchGym, apply);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   // Ghi lần lượt để thao tác bấm nhanh không về máy chủ sai thứ tự
@@ -63,8 +71,8 @@ export function GymProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ ...gym, ready, load, change, tick, cursor, setCursor, libraryOpen, setLibraryOpen, picked, setPicked }),
-    [gym, ready, load, change, tick, cursor, libraryOpen, picked],
+    () => ({ ...gym, exercises, setExercises, ready, load, change, tick, cursor, setCursor, libraryOpen, setLibraryOpen, picked, setPicked }),
+    [gym, exercises, ready, load, change, tick, cursor, libraryOpen, picked],
   );
   return <GymContext.Provider value={value}>{children}</GymContext.Provider>;
 }

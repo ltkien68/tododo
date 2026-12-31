@@ -1,7 +1,15 @@
-export type Exercise = { id: string; name: string; muscle: string; steps: string[]; note: string };
+export type Step = { text: string; image: string | null };
+/** `image` là Public ID trên Cloudinary. `hidden`: đã xóa khỏi thư viện nhưng lịch cũ vẫn cần tên. */
+export type Exercise = { id: string; name: string; muscle: string; steps: Step[]; note: string; image: string | null; hidden: boolean };
 
-// Ảnh đặt trong public/gym: <id>.jpg là hình minh họa, <id>-1.jpg… là hình từng bước
-export const EXERCISES: Exercise[] = [
+export const EXERCISE_LIMITS = { name: 80, muscle: 30, note: 300, step: 300, steps: 8 } as const;
+
+// Cloud name là thông tin công khai; f_auto,q_auto,w_800 để Cloudinary tự nén và thu nhỏ
+export const CLOUD_NAME = "s3p2abah";
+export const imageUrl = (publicId: string) => `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/f_auto,q_auto,w_800/${publicId}`;
+
+type Seed = { id: string; name: string; muscle: string; steps: string[]; note: string };
+const SEEDS: Seed[] = [
   { id: "squat", name: "Squat với đòn tạ", muscle: "Chân", steps: ["Đặt đòn trên cơ cầu vai, chân rộng bằng vai.", "Đẩy hông ra sau, hạ đến khi đùi song song sàn.", "Đạp cả bàn chân để đứng lên."], note: "Không để gối đổ vào trong, giữ lưng thẳng." },
   { id: "deadlift", name: "Deadlift", muscle: "Lưng", steps: ["Đòn sát ống chân, nắm ngay ngoài gối.", "Siết bụng, ưỡn nhẹ ngực.", "Đẩy sàn ra xa, kéo đòn sát người."], note: "Lưng cong là dừng và giảm tạ." },
   { id: "bench", name: "Đẩy ngực ngang", muscle: "Ngực", steps: ["Nằm, ép hai bả vai xuống ghế.", "Hạ đòn chạm giữa ngực.", "Đẩy lên đến khi tay gần thẳng."], note: "Tạ nặng cần người đỡ." },
@@ -16,7 +24,48 @@ export const EXERCISES: Exercise[] = [
   { id: "plank", name: "Plank", muscle: "Bụng", steps: ["Chống khuỷu dưới vai.", "Siết bụng và mông.", "Giữ, thở đều (số rep tính bằng giây)."], note: "Hông võng là kết thúc hiệp." },
 ];
 
-const BY_ID = new Map(EXERCISES.map((exercise) => [exercise.id, exercise]));
-export const findExercise = (id: string) => BY_ID.get(id);
-export const exerciseById = (id: string) => BY_ID.get(id)!;
-export const MUSCLES = [...new Set(EXERCISES.map((exercise) => exercise.muscle))];
+export const DEFAULT_EXERCISES: Exercise[] = SEEDS.map((seed) => ({
+  ...seed,
+  steps: seed.steps.map((text, index) => ({ text, image: `gym/${seed.id}-${index + 1}` })),
+  image: `gym/${seed.id}`,
+  hidden: false,
+}));
+
+export function mergeExercises(saved: Exercise[]) {
+  const byId = new Map([...DEFAULT_EXERCISES, ...saved].map((exercise) => [exercise.id, exercise]));
+  return [...byId.values()];
+}
+
+/** Lịch có thể trỏ tới mã không còn trong thư viện, khi đó vẫn phải vẽ được. */
+export const findExercise = (exercises: Exercise[], id: string): Exercise =>
+  exercises.find((exercise) => exercise.id === id) ?? { id, name: "Bài đã xóa", muscle: "Khác", steps: [], note: "", image: null, hidden: true };
+
+export const EXERCISE_ID = /^[a-z0-9-]{1,40}$/;
+const IMAGE_ID = /^gym\/[a-z0-9-]{1,80}$/;
+
+function text(value: unknown, max: number, required = true) {
+  const trimmed = typeof value === "string" ? value.trim() : null;
+  if (trimmed === null || trimmed.length > max || (required && !trimmed)) throw new Error("Invalid text");
+  return trimmed;
+}
+function image(value: unknown) {
+  if (value === null) return null;
+  if (typeof value !== "string" || !IMAGE_ID.test(value)) throw new Error("Invalid image");
+  return value;
+}
+
+export function parseExercise({ id, name, muscle, steps, note, image: cover }: Exercise): Exercise {
+  if (!EXERCISE_ID.test(id)) throw new Error("Invalid id");
+  if (!Array.isArray(steps) || steps.length > EXERCISE_LIMITS.steps) throw new Error("Invalid steps");
+  return {
+    id,
+    name: text(name, EXERCISE_LIMITS.name),
+    muscle: text(muscle, EXERCISE_LIMITS.muscle),
+    note: text(note, EXERCISE_LIMITS.note, false),
+    steps: steps.map((step) => ({ text: text(step.text, EXERCISE_LIMITS.step), image: image(step.image) })),
+    image: image(cover),
+    hidden: false,
+  };
+}
+
+export const imagesOf = (exercise: Exercise) => [exercise.image, ...exercise.steps.map((step) => step.image)].filter((id) => id !== null);

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { addDays, longDay, todayISO } from "@/lib/date";
 import { dayProgress, setsDone, type PlanEntry } from "@/lib/gym";
-import { exerciseById } from "@/lib/gym-exercises";
+import { findExercise } from "@/lib/gym-exercises";
 import { useGym } from "@/lib/gym-store";
 import { APPLE_SPRING } from "@/lib/spring";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,7 @@ const load = (entry: PlanEntry) => (entry.kg ? `${entry.kg} kg` : "Tự trọng"
 
 export function DayView({ date }: { date: string }) {
   const gym = useGym();
-  const { done, tick, setCursor } = gym;
+  const { done, tick, setCursor, exercises } = gym;
   const router = useRouter();
   const dayTarget = useDayTarget();
   const openEditor = useEditor();
@@ -58,14 +58,14 @@ export function DayView({ date }: { date: string }) {
       </>
     );
 
-  const exercise = exerciseById(current.id);
+  const exercise = findExercise(exercises, current.id);
   return (
     <>
       {toolbar}
       <p className="mb-4 text-sm text-muted-foreground">{isComplete ? "Xong buổi tập" : `${finished}/${total} set`}</p>
       <div {...dayTarget(date)} className={cn("grid items-start gap-8 rounded-xl md:grid-cols-[minmax(0,1fr)_220px]", DROP_STYLE)}>
         <article key={current.id} className="grid gap-3 animate-in fade-in slide-in-from-bottom-2 motion-reduce:animate-none" style={{ animationDuration: "400ms", animationTimingFunction: APPLE_SPRING }}>
-          <Figure exercise={exercise} className="aspect-video" />
+          <Figure image={exercise.image} alt={exercise.name} className="aspect-video" />
           <div className="flex items-start justify-between gap-2">
             <h2 className="font-(family-name:--font-gym) text-4xl leading-tight font-bold">{exercise.name}</h2>
             <Button variant="ghost" size="icon" aria-label="Sửa set, rep, tạ" onClick={() => openEditor({ date, exerciseId: current.id })}>
@@ -128,7 +128,7 @@ export function DayView({ date }: { date: string }) {
                 >
                   <b className="text-sm font-semibold">
                     <span className="strike" data-on={entryCount === entry.sets}>
-                      {exerciseById(entry.id).name}
+                      {findExercise(exercises, entry.id).name}
                     </span>
                   </b>
                   <span className="text-xs text-muted-foreground">

@@ -16,7 +16,7 @@ export function ViewTabs({ today }: { today: string }) {
     { href: GYM_ROOT, label: "Tháng", icon: CalendarDays },
     { href: `${GYM_ROOT}/tuan`, label: "Tuần", icon: CalendarRange },
     { href: dayHref(today), label: "Ngày", icon: Dumbbell, match: `${GYM_ROOT}/ngay` },
-    { href: `${GYM_ROOT}/bai-tap`, label: "Bài tập", icon: BookOpen },
+    { href: `${GYM_ROOT}/bai-tap`, label: "Bài tập", icon: BookOpen, match: `${GYM_ROOT}/bai-tap` },
   ];
   const active = Math.max(0, tabs.findIndex((tab) => (tab.match ? pathname.startsWith(tab.match) : pathname === tab.href)));
   const thumb = useRef<HTMLDivElement>(null);

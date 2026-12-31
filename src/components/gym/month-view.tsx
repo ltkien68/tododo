@@ -37,7 +37,7 @@ export function MonthView() {
         ))}
         {monthGrid(cursor).map((date) => {
           const { items, total, finished, isComplete } = dayProgress(gym, date);
-          const status = isComplete ? "đã tập xong" : total ? `${sessionName(items)}, ${finished}/${total} set` : "ngày nghỉ";
+          const status = isComplete ? "đã tập xong" : total ? `${sessionName(items, gym.exercises)}, ${finished}/${total} set` : "ngày nghỉ";
           return (
             <Link
               key={date}

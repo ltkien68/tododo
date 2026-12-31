@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { longDay } from "@/lib/date";
 import { isRepeating, LIMITS, overrideDay, planFor, savePlan } from "@/lib/gym";
-import { exerciseById } from "@/lib/gym-exercises";
+import { findExercise } from "@/lib/gym-exercises";
 import { useGym } from "@/lib/gym-store";
 
 export type Editing = { date: string; exerciseId: string };
@@ -30,7 +30,7 @@ export function SetDialog({ editing, onClose }: { editing: Editing | null; onClo
 }
 
 function SetForm({ date, exerciseId, onClose }: Editing & { onClose: () => void }) {
-  const { plans, change } = useGym();
+  const { plans, change, exercises } = useGym();
   const items = planFor(plans, date);
   const current = items.find((entry) => entry.id === exerciseId);
   const [repeat, setRepeat] = useState(() => isRepeating(plans, date));
@@ -52,7 +52,7 @@ function SetForm({ date, exerciseId, onClose }: Editing & { onClose: () => void 
   return (
     <form onSubmit={submit} className="grid gap-4">
       <DialogHeader>
-        <DialogTitle>{exerciseById(exerciseId).name}</DialogTitle>
+        <DialogTitle>{findExercise(exercises, exerciseId).name}</DialogTitle>
         <DialogDescription>{longDay(date)}</DialogDescription>
       </DialogHeader>
       <div className="grid grid-cols-3 gap-2">

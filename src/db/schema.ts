@@ -286,3 +286,10 @@ export const gymDone = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.date, t.exerciseId] })],
 );
+
+/* Bài tập do trang quản lý thêm hoặc sửa, dùng chung cho mọi người; đè lên bộ mặc định theo mã. */
+export const gymExercise = pgTable("gym_exercise", {
+  id: text("id").primaryKey(),
+  data: jsonb("data").notNull(),
+  hidden: boolean("hidden").notNull().default(false),
+});

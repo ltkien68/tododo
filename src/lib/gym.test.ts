@@ -1,5 +1,6 @@
 // run: npx tsx src/lib/gym.test.ts
 import assert from "node:assert/strict";
+import { DEFAULT_EXERCISES, mergeExercises, parseExercise } from "./gym-exercises";
 import { applyChanges, dayProgress, monthGrid, moveDay, parseChange, planFor, savePlan, streak, type Plan } from "./gym";
 
 const bench = { id: "bench", sets: 3, reps: 8, kg: 40 };
@@ -37,5 +38,12 @@ assert.equal(monthGrid("2026-12-31")[0], "2026-11-30");
 
 assert.throws(() => parseChange({ kind: "date", date: "2026-02-30", items: [] }));
 assert.throws(() => parseChange({ kind: "date", date: monday, items: [{ ...bench, sets: 0 }] }));
-assert.throws(() => parseChange({ kind: "date", date: monday, items: [{ ...bench, id: "nope" }] }));
+assert.throws(() => parseChange({ kind: "date", date: monday, items: [{ ...bench, id: "Sai mã" }] }));
+const [first] = DEFAULT_EXERCISES;
+const renamed = { ...first, name: "Squat sau", hidden: true };
+assert.equal(mergeExercises([renamed]).length, DEFAULT_EXERCISES.length);
+assert.equal(mergeExercises([renamed])[0].name, "Squat sau");
+assert.equal(parseExercise({ ...first, name: "  Squat  " }).name, "Squat");
+assert.throws(() => parseExercise({ ...first, name: " " }));
+assert.throws(() => parseExercise({ ...first, image: "avatars/nguoi-khac" })); // không cho trỏ ra ngoài thư mục gym
 console.log("ok");

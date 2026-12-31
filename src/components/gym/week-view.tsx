@@ -9,14 +9,14 @@ import { dayHref } from "@/components/gym/view-tabs";
 import { Button } from "@/components/ui/button";
 import { addDays, dayOf, dow, monthOf, todayISO, WEEKDAYS } from "@/lib/date";
 import { applyChanges, isRepeating, planFor, savePlan, setsDone, weekDates, type PlanChange } from "@/lib/gym";
-import { exerciseById } from "@/lib/gym-exercises";
+import { findExercise } from "@/lib/gym-exercises";
 import { useGym } from "@/lib/gym-store";
 import { cn } from "@/lib/utils";
 
 const shortDate = (date: string) => `${dayOf(date)}/${monthOf(date)}`;
 
 export function WeekView() {
-  const { plans, done, cursor, setCursor, change } = useGym();
+  const { plans, done, cursor, setCursor, change, exercises } = useGym();
   const dayTarget = useDayTarget();
   const openEditor = useEditor();
   const today = todayISO();
@@ -55,7 +55,7 @@ export function WeekView() {
               </Link>
               <div className="flex items-center gap-3 overflow-x-auto p-0.5">
                 {items.map((entry) => {
-                  const exercise = exerciseById(entry.id);
+                  const exercise = findExercise(exercises, entry.id);
                   return (
                     <button
                       key={entry.id}
@@ -64,7 +64,7 @@ export function WeekView() {
                       onClick={() => openEditor({ date, exerciseId: entry.id })}
                       className={cn("grid w-36 shrink-0 cursor-pointer gap-1 rounded-xl border-2 border-transparent bg-card p-2 text-left ring-1 ring-foreground/10 outline-none transition-[scale] duration-150 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-ring/50", setsDone(done, date, entry) === entry.sets && "border-[#22a855]")}
                     >
-                      <Figure exercise={exercise} />
+                      <Figure image={exercise.image} alt={exercise.name} />
                       <b className="text-sm font-semibold">{exercise.name}</b>
                       <span className="text-xs text-muted-foreground">
                         {entry.sets}×{entry.reps} · {entry.kg ? `${entry.kg} kg` : "Tự trọng"}

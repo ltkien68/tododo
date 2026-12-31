@@ -1,5 +1,5 @@
 import { addDays, daysInMonth, dow, weekStart } from "@/lib/date";
-import { exerciseById, findExercise } from "@/lib/gym-exercises";
+import { EXERCISE_ID, findExercise, type Exercise } from "@/lib/gym-exercises";
 
 export type PlanEntry = { id: string; sets: number; reps: number; kg: number };
 /** `date`: với "weekly" là ngày bắt đầu lặp (thứ lấy theo ngày đó), với "date" là ngày áp dụng riêng. */
@@ -31,7 +31,7 @@ export function dayProgress({ plans, done }: Gym, date: string) {
   return { items, total, finished, isComplete: total > 0 && finished === total };
 }
 
-export const sessionName = (items: PlanEntry[]) => [...new Set(items.map((entry) => exerciseById(entry.id).muscle))].join(", ");
+export const sessionName = (items: PlanEntry[], exercises: Exercise[]) => [...new Set(items.map((entry) => findExercise(exercises, entry.id).muscle))].join(", ");
 
 /** Số buổi liền nhau đã tập xong. Ngày nghỉ, và hôm nay chưa tập, không làm đứt chuỗi. */
 export function streak(gym: Gym, today: string, maxDays = 366) {
@@ -103,7 +103,7 @@ function within(value: unknown, [min, max]: readonly [number, number], whole = t
 }
 
 export function parseExerciseId(value: unknown) {
-  if (typeof value !== "string" || !findExercise(value)) throw new Error("Invalid exercise");
+  if (typeof value !== "string" || !EXERCISE_ID.test(value)) throw new Error("Invalid exercise");
   return value;
 }
 
