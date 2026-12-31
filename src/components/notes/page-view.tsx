@@ -15,7 +15,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import type { Page } from "@/lib/blocks";
-import { Loading } from "@/components/loading";
+import { LoadingGate } from "@/components/loading-gate";
 import { usePages } from "@/lib/pages-store";
 import { cn, COLLAPSE_SLIDE } from "@/lib/utils";
 
@@ -57,7 +57,7 @@ function PageRow({ page, depth, folding }: { page: Page; depth: number; folding:
   return (
     <Collapsible open={open} onOpenChange={(next) => folding.setOpen(page.id, next)}>
       <div {...props} data-page-row className={cn("flex items-center rounded-lg pr-1.5 hover:bg-muted", over && "bg-muted ring-2 ring-ring")}>
-        <Link href={`/ghi-chu/${page.id}`} style={{ paddingLeft: ROW_PADDING_PX + depth * INDENT_PX }} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-2.5 pr-3">
+        <Link href={`/ghi-chu/${page.id}`} prefetch style={{ paddingLeft: ROW_PADDING_PX + depth * INDENT_PX }} className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-2.5 pr-3">
           <PageIcon icon={page.icon} className="size-[18px] shrink-0" />
           <span className="truncate font-medium">{title}</span>
         </Link>
@@ -121,7 +121,7 @@ export function PageView({ id }: { id: string }) {
   return (
     <div data-notes className="mx-auto max-w-3xl px-4 py-6 duration-200 animate-in fade-in md:px-8 md:py-10">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <Link href={back} className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <Link href={back} prefetch className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4 shrink-0" />
           <span className="truncate">{parent ? parent.title || "Chưa đặt tên" : "Ghi chú"}</span>
         </Link>
@@ -159,7 +159,9 @@ export function PageView({ id }: { id: string }) {
         className="mb-3 min-h-0 resize-none border-0 bg-transparent px-2 py-1 text-4xl leading-tight font-bold tracking-tight shadow-none ring-0 focus-visible:ring-0 md:text-4xl dark:bg-transparent"
       />
       {/* key: remount so focus state never leaks between pages */}
-      {p.blocks ? <BlockEditor key={p.id} pageId={p.id} blocks={p.blocks} onChange={(b) => setBlocks(p.id, b)} /> : <Loading />}
+      <LoadingGate key={p.id} ready={!!p.blocks}>
+        {p.blocks && <BlockEditor pageId={p.id} blocks={p.blocks} onChange={(b) => setBlocks(p.id, b)} />}
+      </LoadingGate>
       <AlertDialog open={ask} onOpenChange={setAsk}>
         <AlertDialogContent>
           <AlertDialogHeader>

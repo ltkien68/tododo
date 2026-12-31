@@ -70,7 +70,7 @@ export function LogList() {
           <ul className="mt-4 flex flex-col divide-y border-y">
             {found.map(({ page, tags }) => (
               <li key={page.id}>
-                <Link href={`/ghi-chu/${page.id}`} className="flex items-start gap-3 px-2 py-3 outline-none transition-colors hover:bg-muted focus-visible:bg-muted">
+                <Link href={`/ghi-chu/${page.id}`} prefetch className="flex items-start gap-3 px-2 py-3 outline-none transition-colors hover:bg-muted focus-visible:bg-muted">
                   <PageIcon icon={page.icon} className="mt-0.5 size-[18px] shrink-0" />
                   <span className="flex min-w-0 flex-1 flex-col gap-1.5">
                     <span className="font-medium">{page.title || "Chưa đặt tên"}</span>

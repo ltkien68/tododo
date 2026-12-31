@@ -84,7 +84,7 @@ function useEnv() {
 function PageLink({ page }: { page: Page }) {
   const { over, props } = usePageDrag(page.id);
   return (
-    <Link href={`/ghi-chu/${page.id}`} {...props} className={cn("my-0.5 flex items-center gap-2 rounded-lg px-2 py-1.5 font-medium hover:bg-muted", over && "bg-muted ring-2 ring-ring")}>
+    <Link href={`/ghi-chu/${page.id}`} prefetch {...props} className={cn("my-0.5 flex items-center gap-2 rounded-lg px-2 py-1.5 font-medium hover:bg-muted", over && "bg-muted ring-2 ring-ring")}>
       <PageIcon icon={page.icon} className="size-[18px] shrink-0" />
       <span className="truncate">{page.title || "Chưa đặt tên"}</span>
     </Link>

@@ -162,6 +162,7 @@ export function Sidebar({ user, onHide, className }: { user: User; onHide: () =>
                       <Link
                         key={i.href}
                         href={i.href}
+                        prefetch
                         data-active={active || undefined}
                         className={cn(row, "min-w-0 gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground", active && "font-medium text-foreground hover:bg-transparent")}
                       >
@@ -176,7 +177,7 @@ export function Sidebar({ user, onHide, className }: { user: User; onHide: () =>
                   })}
                   {s.key === "notes" &&
                     NOTE_LINKS.map((link) => (
-                      <Link key={link.href} href={link.href} data-active={pathname === link.href || undefined} className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground", pathname === link.href && "font-medium text-foreground hover:bg-transparent")}>
+                      <Link key={link.href} href={link.href} prefetch data-active={pathname === link.href || undefined} className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground", pathname === link.href && "font-medium text-foreground hover:bg-transparent")}>
                         <link.icon className="size-2.5 shrink-0" />
                         {link.label}
                       </Link>
