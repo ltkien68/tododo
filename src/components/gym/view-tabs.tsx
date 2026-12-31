@@ -9,6 +9,10 @@ import { edgesAt, placeEdges, springEdges } from "@/lib/spring";
 export const GYM_ROOT = "/suc-khoe/tap-gym";
 export const dayHref = (date: string) => `${GYM_ROOT}/ngay/${date}`;
 
+/** Khoảng từ mép lớp nền chọn tới cột đầu: 16px tràn ra ngoài khung cho lò xo nảy + 4px lề khung. Khớp với `-inset-x-4 px-5`. */
+const EDGE_PX = 20;
+const insetAt = (fraction: number) => `calc(${EDGE_PX}px + (100% - ${EDGE_PX * 2}px) * ${fraction})`;
+
 /** Nền chọn kéo giãn: hai cạnh là hai lò xo, chữ chỉ đổi màu đúng chỗ nền đang phủ. */
 export function ViewTabs({ today }: { today: string }) {
   const pathname = usePathname();
@@ -27,7 +31,7 @@ export function ViewTabs({ today }: { today: string }) {
     const to = (active + 1) / tabs.length;
     const draw = () => {
       const { start, end } = edges.current!;
-      thumb.current!.style.clipPath = `inset(0 ${(1 - end.at) * 100}% 0 ${start.at * 100}% round 8px)`;
+      thumb.current!.style.clipPath = `inset(0 ${insetAt(1 - end.at)} 0 ${insetAt(start.at)} round 8px)`;
     };
     if (!edges.current) {
       edges.current = edgesAt(from, to);
@@ -49,7 +53,7 @@ export function ViewTabs({ today }: { today: string }) {
           </Link>
         ))}
       </div>
-      <div ref={thumb} aria-hidden className="pointer-events-none absolute inset-1 grid grid-cols-4 bg-primary text-primary-foreground" style={{ clipPath: "inset(0 100% 0 0)" }}>
+      <div ref={thumb} aria-hidden className="pointer-events-none absolute -inset-x-4 inset-y-1 grid grid-cols-4 bg-primary px-5 text-primary-foreground" style={{ clipPath: "inset(0 100% 0 0)" }}>
         {tabs.map((tab) => (
           <span key={tab.label} className={cell}>
             <tab.icon className="size-4 max-sm:hidden" />
