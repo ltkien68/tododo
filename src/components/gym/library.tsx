@@ -13,7 +13,7 @@ import { BOUNCY_SPRING } from "@/lib/spring";
 import { cn } from "@/lib/utils";
 
 export const ALL = "Tất cả";
-const spring = { transitionDuration: "550ms", transitionTimingFunction: BOUNCY_SPRING };
+export const DRAWER_TRANSITION = { transitionDuration: "550ms", transitionTimingFunction: BOUNCY_SPRING };
 
 export function useMuscleFilter() {
   const [muscle, setMuscle] = useState(ALL);
@@ -44,7 +44,7 @@ export function LibraryPanel({ open }: { open: boolean }) {
         "sticky top-0 z-10 transition-[height,visibility] motion-reduce:transition-none max-lg:overflow-hidden lg:h-0",
         open ? "max-lg:h-[45dvh]" : "invisible max-lg:h-0",
       )}
-      style={spring}
+      style={DRAWER_TRANSITION}
     >
       {/* Ngăn rộng dư 80px ra ngoài mép phải để lò xo kéo lố cũng không hở */}
       <div
@@ -52,7 +52,7 @@ export function LibraryPanel({ open }: { open: boolean }) {
           "grid h-full content-start gap-3 overflow-y-auto bg-card p-4 transition-[translate] motion-reduce:transition-none max-lg:border-b lg:absolute lg:top-0 lg:-right-20 lg:h-dvh lg:w-110 lg:border-l lg:pr-24",
           !open && "lg:translate-x-90",
         )}
-        style={spring}
+        style={DRAWER_TRANSITION}
       >
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">Bài tập</h2>
