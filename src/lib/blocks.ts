@@ -54,6 +54,30 @@ export function edit(blocks: Block[], id: string, fn: (b: Block) => Block[]): Bl
   return blocks.flatMap((b) => (b.id === id ? fn(b) : [b.children ? { ...b, children: edit(b.children, id, fn) } : b]));
 }
 
+function findBlock(blocks: Block[], id: string): Block | undefined {
+  for (const b of blocks) {
+    const found = b.id === id ? b : findBlock(b.children ?? [], id);
+    if (found) return found;
+  }
+}
+
+/** Chuyển một khối tới ngay trước hoặc sau khối đích, kể cả ra vào toggle. */
+export function moveBlock(blocks: Block[], id: string, targetId: string, after: boolean): Block[] {
+  const moved = findBlock(blocks, id);
+  // không thả vào chính nó hay vào bên trong nó, nếu không khối sẽ biến mất
+  if (!moved || id === targetId || findBlock(moved.children ?? [], targetId)) return blocks;
+  const rest = edit(blocks, id, () => []);
+  return edit(rest, targetId, (target) => (after ? [target, moved] : [moved, target]));
+}
+
+/** Đổi chỗ một khối với khối liền trên (-1) hoặc liền dưới (1) cùng cấp. */
+export function nudgeBlock(blocks: Block[], id: string, step: -1 | 1): Block[] {
+  const at = blocks.findIndex((b) => b.id === id);
+  if (at === -1) return blocks.map((b) => (b.children ? { ...b, children: nudgeBlock(b.children, id, step) } : b));
+  const neighbor = blocks[at + step];
+  return neighbor ? moveBlock(blocks, id, neighbor.id, step > 0) : blocks;
+}
+
 /** Blocks in reading order, skipping the insides of closed toggles. */
 export function flatten(blocks: Block[]): Block[] {
   return blocks.flatMap((b) => [b, ...(b.type === "toggle" && b.open && b.children ? flatten(b.children) : [])]);

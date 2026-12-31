@@ -3,17 +3,18 @@
 import type { Editor } from "@tiptap/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type RefObject } from "react";
 import { Bug, ChevronRight, Code2, FileText, Heading1, Heading2, Heading3, List, ListChecks, ListOrdered, Pilcrow, Plus, Table2, ToggleRight, X, type LucideIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { edit, flatten, hasText, isListType, listNumbers, MAX_INDENT, newBlock, type Block, type BlockType, type Page } from "@/lib/blocks";
+import { edit, flatten, hasText, isListType, listNumbers, MAX_INDENT, newBlock, nudgeBlock, type Block, type BlockType, type Page } from "@/lib/blocks";
 import { bugLog, isTagBlock } from "@/lib/bug-log";
 import { TagPicker } from "@/components/notes/tag-picker";
 import { usePages } from "@/lib/pages-store";
 import { pasteBlocks } from "@/lib/paste";
 import { PageIcon } from "@/components/notes/page-icon";
 import { usePageDrag } from "@/components/notes/page-drag";
+import { MovableBlock, useBlockDrag, type BlockDrag } from "@/components/notes/block-drag";
 import { RichText, type Caret } from "@/components/notes/rich-text";
 import { TableBlock } from "@/components/notes/table-block";
 import { emptyTable } from "@/lib/table";
@@ -63,7 +64,9 @@ const focusBlock = (id: string) => {
 // Markdown typed at the start of a paragraph turns it into that block, as in Notion.
 const SHORTCUTS: Record<string, BlockType> = { "-": "bullet", "*": "bullet", "1.": "number", "[]": "todo", "#": "h1", "##": "h2", "###": "h3" };
 
-type Env = { root: Block[]; set: (b: Block[]) => void; pageId: string };
+// Một thao tác tạo hoặc chuyển khối mà Ctrl+Z trả lại được.
+type Step = { before: Block[]; after: Block[]; focusId: string };
+type Env = { root: Block[]; set: (b: Block[]) => void; pageId: string; history: RefObject<Step[]>; drag: BlockDrag };
 const E = createContext<Env>(null!);
 
 /** Replace the block with `blocks` and focus the one at `at`. */
@@ -73,7 +76,9 @@ function useEnv() {
     ...env,
     swap(id: string, blocks: Block[], focusIdx = blocks.length - 1) {
       if (blocks[focusIdx]) pendingFocus = blocks[focusIdx].id;
-      env.set(edit(env.root, id, () => blocks));
+      const next = edit(env.root, id, () => blocks);
+      env.set(next);
+      return next;
     },
     update(id: string, patch: Partial<Block>) {
       env.set(edit(env.root, id, (b) => [{ ...b, ...patch }]));
@@ -92,9 +97,45 @@ function PageLink({ page }: { page: Page }) {
 }
 
 export function BlockEditor({ pageId, blocks, onChange }: { pageId: string; blocks: Block[]; onChange: (b: Block[]) => void }) {
+  const history = useRef<Step[]>([]);
+  const move = (next: Block[], movedId: string) => {
+    if (JSON.stringify(next) === JSON.stringify(blocks)) return;
+    history.current.push({ before: blocks, after: next, focusId: movedId });
+    onChange(next);
+  };
+  const drag = useBlockDrag(blocks, move);
+
+  // Bắt ở pha capture để chạy trước phím tắt của TipTap.
+  const onShortcut = (e: React.KeyboardEvent) => {
+    const target = e.target as HTMLElement;
+    if (!(e.ctrlKey || e.metaKey) || target instanceof HTMLInputElement) return;
+    const consume = () => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+
+    if (e.key.toLowerCase() === "z" && !e.shiftKey) {
+      // Chỉ trả lại khi trang vẫn y như ngay sau thao tác; chữ gõ thêm thì TipTap tự hoàn tác trước.
+      const step = history.current.at(-1);
+      if (!step || JSON.stringify(step.after) !== JSON.stringify(blocks)) return;
+      consume();
+      history.current.pop();
+      pendingFocus = step.focusId;
+      onChange(step.before);
+    } else if (e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      const id = target.closest<HTMLElement>("[data-block]")?.dataset.block;
+      if (!id) return;
+      consume();
+      move(nudgeBlock(blocks, id, e.key === "ArrowUp" ? -1 : 1), id);
+      requestAnimationFrame(() => target.focus()); // đổi chỗ trong DOM làm mất focus
+    }
+  };
+
   return (
-    <E.Provider value={{ root: blocks, set: onChange, pageId }}>
-      <List_ blocks={blocks} />
+    <E.Provider value={{ root: blocks, set: onChange, pageId, history, drag }}>
+      <div onKeyDownCapture={onShortcut}>
+        <List_ blocks={blocks} />
+      </div>
       <button
         onClick={() => {
           const b = newBlock();
@@ -110,18 +151,21 @@ export function BlockEditor({ pageId, blocks, onChange }: { pageId: string; bloc
 }
 
 function List_({ blocks }: { blocks: Block[] }) {
+  const { drag } = useContext(E);
   const numbers = listNumbers(blocks);
   return (
     <div className="flex flex-col gap-0.5 text-foreground/90">
       {blocks.map((b, i) => (
-        <Row key={b.id} b={b} number={numbers[i]} />
+        <MovableBlock key={b.id} id={b.id} drag={drag}>
+          <Row b={b} number={numbers[i]} />
+        </MovableBlock>
       ))}
     </div>
   );
 }
 
 function Row({ b, number }: { b: Block; number?: number }) {
-  const { update, swap, root, pageId } = useEnv();
+  const { update, swap, root, pageId, history } = useEnv();
   const { create, pages } = usePages();
   const router = useRouter();
   const [sel, setSel] = useState(0);
@@ -138,20 +182,21 @@ function Row({ b, number }: { b: Block; number?: number }) {
   const items = menu === null ? [] : COMMANDS.filter((c) => (plain(c.label) + " " + c.keys).includes(plain(menu)));
 
   const pick = (c: Cmd) => {
+    const remember = (after: Block[]) => history.current.push({ before: root, after, focusId: b.id });
     if (c.type === "page") {
       const p = create(pageId);
       swap(b.id, [{ ...newBlock("page"), pageId: p.id }, newBlock()], 1);
       router.push(`/ghi-chu/${p.id}`);
     } else if (c.type === "log") {
-      swap(b.id, bugLog(), 1); // con trỏ vào ô trống đầu tiên
+      remember(swap(b.id, bugLog(), 1)); // con trỏ vào ô trống đầu tiên
     } else if (c.type === "table") {
-      swap(b.id, [{ ...newBlock("table"), ...emptyTable() }, newBlock()], 1);
+      remember(swap(b.id, [{ ...newBlock("table"), ...emptyTable() }, newBlock()], 1));
     } else if (c.type === "toggle") {
       const kid = newBlock();
-      swap(b.id, [{ ...newBlock("toggle"), open: true, children: [kid] }], 0);
+      remember(swap(b.id, [{ ...newBlock("toggle"), open: true, children: [kid] }], 0));
       pendingFocus = kid.id;
     } else {
-      swap(b.id, [{ ...b, type: c.type, text: "", checked: c.type === "todo" ? false : undefined }], 0);
+      remember(swap(b.id, [{ ...b, type: c.type, text: "", checked: c.type === "todo" ? false : undefined }], 0));
     }
   };
 
