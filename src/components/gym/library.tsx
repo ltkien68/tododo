@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { GripVertical, Plus, Settings2 } from "lucide-react";
+import { GripVertical, Plus, Settings2, X } from "lucide-react";
 import { draggable } from "@/components/gym/drag";
 import { Figure, Guide } from "@/components/gym/exercise-media";
 import { GYM_ROOT } from "@/components/gym/view-tabs";
@@ -13,7 +13,7 @@ import { BOUNCY_SPRING } from "@/lib/spring";
 import { cn } from "@/lib/utils";
 
 export const ALL = "Tất cả";
-const DRAWER_MS = 550;
+const spring = { transitionDuration: "550ms", transitionTimingFunction: BOUNCY_SPRING };
 
 export function useMuscleFilter() {
   const [muscle, setMuscle] = useState(ALL);
@@ -34,20 +34,32 @@ export function useMuscleFilter() {
 
 /** Ngăn kéo sát cạnh phải (màn hẹp: trên đầu trang) để kéo bài vào lịch. */
 export function LibraryPanel({ open }: { open: boolean }) {
-  const { picked, setPicked } = useGym();
+  const { picked, setPicked, setLibraryOpen } = useGym();
   const { shown, filter } = useMuscleFilter();
   return (
-    // Phần ::after che khe hở bên phải khi lò xo kéo ngăn lố quá đích
+    // Màn rộng: khung cao 0 để ngăn nổi đè lên trang, không đẩy lịch
     <aside
       inert={!open}
       className={cn(
-        "sticky top-0 z-10 shrink-0 transition-[width,height,visibility] motion-reduce:transition-none max-lg:order-first max-lg:overflow-hidden lg:h-dvh lg:self-start lg:after:absolute lg:after:inset-y-0 lg:after:left-90 lg:after:w-20 lg:after:bg-card",
-        open ? "max-lg:h-[45dvh] lg:w-90" : "invisible max-lg:h-0 lg:w-0",
+        "sticky top-0 z-10 transition-[height,visibility] motion-reduce:transition-none max-lg:overflow-hidden lg:h-0",
+        open ? "max-lg:h-[45dvh]" : "invisible max-lg:h-0",
       )}
-      style={{ transitionDuration: `${DRAWER_MS}ms`, transitionTimingFunction: BOUNCY_SPRING }}
+      style={spring}
     >
-      <div className="grid h-full content-start gap-3 overflow-y-auto bg-card p-4 max-lg:border-b lg:w-90 lg:border-l">
-        <h2 className="font-semibold">Bài tập</h2>
+      {/* Ngăn rộng dư 80px ra ngoài mép phải để lò xo kéo lố cũng không hở */}
+      <div
+        className={cn(
+          "grid h-full content-start gap-3 overflow-y-auto bg-card p-4 transition-[translate] motion-reduce:transition-none max-lg:border-b lg:absolute lg:top-0 lg:-right-20 lg:h-dvh lg:w-110 lg:border-l lg:pr-24",
+          !open && "lg:translate-x-90",
+        )}
+        style={spring}
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold">Bài tập</h2>
+          <Button variant="ghost" size="icon-sm" aria-label="Đóng thư viện bài tập" onClick={() => setLibraryOpen(false)}>
+            <X />
+          </Button>
+        </div>
         <p className="text-sm text-muted-foreground">Kéo vào một ngày, hoặc bấm dấu cộng rồi bấm ngày.</p>
         {filter}
         <ul className="grid gap-2">
