@@ -2,12 +2,13 @@
 
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { attachment, debt, diaryEntry, diaryKey, habit, habitCheck, healthLog, debtPayment, financeSetting, page, saving, savingEntry, subtask, task, txn } from "@/db/schema";
+import { attachment, debt, diaryEntry, diaryKey, habit, habitCheck, gymDone, gymPlan, healthLog, debtPayment, financeSetting, page, saving, savingEntry, subtask, task, txn } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { todayISO } from "@/lib/date";
 import { DIARY_KINDS, isWritable, type SealedEntry } from "@/lib/diary";
 import type { WrappedKey } from "@/lib/diary-crypto";
 import { parseEntry, type HealthEntry } from "@/lib/health";
+import { parseChange, parseDone, type Done, type PlanChange } from "@/lib/gym";
 import { normalizeUrl } from "@/lib/url";
 import { GROUPS, QUADS, REPEATS, type TaskPatch } from "@/lib/types";
 import { CATS, MAX_AMOUNT, type Debt, type Entry, type Payment, type Saving, type Txn } from "@/lib/finance";
@@ -361,6 +362,25 @@ export async function addHealthLog(logId: string, entry: HealthEntry) {
 export async function deleteHealthLog(logId: string) {
   const userId = await me();
   await db.delete(healthLog).where(and(eq(healthLog.id, id(logId)), eq(healthLog.userId, userId)));
+}
+
+/* Gym */
+export async function saveGymPlans(changes: PlanChange[]) {
+  const userId = await me();
+  if (!Array.isArray(changes) || changes.length > 100) throw new Error("Invalid changes");
+  const queries = changes.map(parseChange).map(({ kind, date, items }) =>
+    items
+      ? db.insert(gymPlan).values({ userId, kind, date, items }).onConflictDoUpdate({ target: [gymPlan.userId, gymPlan.kind, gymPlan.date], set: { items } })
+      : db.delete(gymPlan).where(and(eq(gymPlan.userId, userId), eq(gymPlan.kind, kind), eq(gymPlan.date, date))),
+  );
+  if (!queries.length) return;
+  // batch chạy trong một giao dịch, không để lịch đổi dở dang
+  await db.batch(queries as [(typeof queries)[number], ...typeof queries]);
+}
+export async function saveGymDone(row: Done) {
+  const userId = await me();
+  const done = parseDone(row);
+  await db.insert(gymDone).values({ userId, ...done }).onConflictDoUpdate({ target: [gymDone.userId, gymDone.date, gymDone.exerciseId], set: { sets: done.sets } });
 }
 
 /* Diary: everything arrives already encrypted. */

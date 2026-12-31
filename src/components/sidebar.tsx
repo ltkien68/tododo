@@ -41,6 +41,7 @@ export const SECTIONS: Sec[] = [
     items: [
       { href: "/suc-khoe", label: "Chu kỳ", color: "#ff2d55" },
       { href: "/suc-khoe/bmi", label: "BMI", color: "#30b0c7" },
+      { href: "/suc-khoe/tap-gym", label: "Gym", color: "#22a855", match: "/suc-khoe/tap-gym" },
     ],
   },
   { key: "books", label: "Sách", icon: BookOpen, soon: "#ff2d55", items: [] },

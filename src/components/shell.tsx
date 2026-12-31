@@ -14,6 +14,7 @@ import type { Task } from "@/lib/types";
 import type { Page } from "@/lib/blocks";
 import { FinanceProvider } from "@/lib/finance-store";
 import { HabitsProvider } from "@/lib/habits-store";
+import { GymProvider } from "@/lib/gym-store";
 import { HealthProvider } from "@/lib/health-store";
 import { PagesProvider } from "@/lib/pages-store";
 import { APPLE_SPRING } from "@/lib/spring";
@@ -64,6 +65,7 @@ export function Shell({ sidebarOpen, initial, pages, user, children }: { sidebar
       <FinanceProvider>
       <HabitsProvider>
       <HealthProvider>
+      <GymProvider>
       <div className={cn("relative grid h-dvh overflow-clip", isOpen ? "md:grid-cols-[256px_1fr]" : "md:grid-cols-[48px_1fr]")}>
         {/* Thanh bên nằm yên phía dưới, nội dung trượt đè lên hoặc nhường chỗ */}
         <div className="absolute inset-y-0 left-0 hidden w-64 bg-sidebar md:block">
@@ -83,6 +85,7 @@ export function Shell({ sidebarOpen, initial, pages, user, children }: { sidebar
       <MobileTabs user={user} />
       <TaskSheet />
       <Calculator />
+      </GymProvider>
       </HealthProvider>
       </HabitsProvider>
       </FinanceProvider>

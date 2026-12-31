@@ -6,6 +6,7 @@ import { page } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import type { Block } from "@/lib/blocks";
 import { loadFinance } from "@/lib/finance-load";
+import { loadGym } from "@/lib/gym-load";
 import { loadHabits } from "@/lib/habits-load";
 import { loadHealth } from "@/lib/health-load";
 
@@ -22,6 +23,10 @@ export async function fetchFinance() {
 
 export async function fetchHabits() {
   return loadHabits(await me());
+}
+
+export async function fetchGym() {
+  return loadGym(await me());
 }
 
 export async function fetchHealth() {

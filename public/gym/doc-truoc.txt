@@ -1,0 +1,2 @@
+Ảnh bài tập (.jpg): <mã>.jpg là hình minh họa, <mã>-1.jpg đến <mã>-3.jpg là hình từng bước.
+Mã bài xem trong src/lib/gym-exercises.ts, ví dụ squat.jpg, squat-1.jpg.

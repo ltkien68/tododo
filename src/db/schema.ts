@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, date, doublePrecision, index, integer, jsonb, uniqueIndex, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, doublePrecision, index, integer, jsonb, uniqueIndex, pgTable, text, timestamp, uuid, type AnyPgColumn, primaryKey } from "drizzle-orm/pg-core";
 
 /* Better Auth tables (names and columns are fixed by the library) */
 export const user = pgTable("user", {
@@ -262,4 +262,27 @@ export const healthLog = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("health_log_user_idx").on(t.userId, t.createdAt)],
+);
+
+/* Lịch tập gym: "weekly" là luật lặp tính từ `date`, "date" là lịch riêng của một ngày (src/lib/gym.ts). */
+export const gymPlan = pgTable(
+  "gym_plan",
+  {
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // weekly | date
+    date: date("date", { mode: "string" }).notNull(),
+    items: jsonb("items").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.kind, t.date] })],
+);
+
+export const gymDone = pgTable(
+  "gym_done",
+  {
+    userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+    exerciseId: text("exercise_id").notNull(),
+    sets: integer("sets").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.date, t.exerciseId] })],
 );
