@@ -13,7 +13,8 @@ export async function loadPages(userId: string): Promise<Page[]> {
       icon: page.icon,
       updatedAt: page.updatedAt,
       peek: sql<string | null>`jsonb_path_query_first(${page.content}, '$[*].text ? (@ like_regex "[^ ]")') #>> '{}'`,
+      tagLine: sql<string | null>`jsonb_path_query_first(${page.content}, '$[*] ? (@.type == "p" && @.text like_regex "^ *tags *:" flag "i").text') #>> '{}'`,
     })
     .from(page).where(eq(page.userId, userId)).orderBy(page.updatedAt);
-  return rows.map((r) => ({ id: r.id, parentId: r.parentId, title: r.title, icon: r.icon, peek: r.peek ?? "", updatedAt: r.updatedAt.toISOString() }));
+  return rows.map((r) => ({ id: r.id, parentId: r.parentId, title: r.title, icon: r.icon, peek: r.peek ?? "", tagLine: r.tagLine ?? undefined, updatedAt: r.updatedAt.toISOString() }));
 }

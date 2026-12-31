@@ -4,10 +4,11 @@ import type { Editor } from "@tiptap/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
-import { ChevronRight, Code2, FileText, Heading1, Heading2, Heading3, List, ListChecks, ListOrdered, Pilcrow, Plus, Table2, ToggleRight, X, type LucideIcon } from "lucide-react";
+import { Bug, ChevronRight, Code2, FileText, Heading1, Heading2, Heading3, List, ListChecks, ListOrdered, Pilcrow, Plus, Table2, ToggleRight, X, type LucideIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { edit, flatten, hasText, isListType, listNumbers, MAX_INDENT, newBlock, type Block, type BlockType, type Page } from "@/lib/blocks";
+import { bugLog } from "@/lib/bug-log";
 import { usePages } from "@/lib/pages-store";
 import { pasteBlocks } from "@/lib/paste";
 import { PageIcon } from "@/components/notes/page-icon";
@@ -17,7 +18,7 @@ import { TableBlock } from "@/components/notes/table-block";
 import { emptyTable } from "@/lib/table";
 import { cn } from "@/lib/utils";
 
-type Cmd = { type: BlockType; label: string; hint: string; icon: LucideIcon; keys: string };
+type Cmd = { type: BlockType | "log"; label: string; hint: string; icon: LucideIcon; keys: string };
 const COMMANDS: Cmd[] = [
   { type: "p", label: "Văn bản", hint: "Đoạn văn thường", icon: Pilcrow, keys: "van ban text p" },
   { type: "h1", label: "Tiêu đề 1", hint: "Tiêu đề lớn", icon: Heading1, keys: "tieu de h1 heading" },
@@ -29,6 +30,7 @@ const COMMANDS: Cmd[] = [
   { type: "toggle", label: "Toggle", hint: "Nội dung thu gọn được", icon: ToggleRight, keys: "toggle thu gon" },
   { type: "table", label: "Bảng", hint: "Bảng nhiều hàng, nhiều cột", icon: Table2, keys: "bang table" },
   { type: "code", label: "Mã code", hint: "Khối mã", icon: Code2, keys: "ma code" },
+  { type: "log", label: "Log lỗi", hint: "Mẫu ghi lỗi cho dev", icon: Bug, keys: "log loi bug error" },
   { type: "page", label: "Trang con", hint: "Tạo trang mới bên trong", icon: FileText, keys: "trang con page" },
 ];
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").toLowerCase();
@@ -139,6 +141,8 @@ function Row({ b, number }: { b: Block; number?: number }) {
       const p = create(pageId);
       swap(b.id, [{ ...newBlock("page"), pageId: p.id }, newBlock()], 1);
       router.push(`/ghi-chu/${p.id}`);
+    } else if (c.type === "log") {
+      swap(b.id, bugLog(), 1); // con trỏ vào ô trống đầu tiên
     } else if (c.type === "table") {
       swap(b.id, [{ ...newBlock("table"), ...emptyTable() }, newBlock()], 1);
     } else if (c.type === "toggle") {

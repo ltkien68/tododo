@@ -4,7 +4,7 @@ import { Logo } from "@/components/logo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookHeart, BookOpen, ChevronRight, HeartPulse, House, ListTodo, NotebookPen, PanelLeftClose, Plus, Repeat, Search, UserRound, Wallet, type LucideIcon } from "lucide-react";
+import { BookHeart, BookOpen, Bug, ChevronRight, HeartPulse, House, ListTodo, NotebookPen, PanelLeftClose, Plus, Repeat, Search, UserRound, Wallet, type LucideIcon } from "lucide-react";
 import { AccountMenu, type User } from "@/components/account-menu";
 import { SlidingHighlight } from "@/components/sliding-highlight";
 import { Button } from "@/components/ui/button";
@@ -68,6 +68,11 @@ export const SECTIONS: Sec[] = [
       { href: "/tai-chinh/tiet-kiem", label: "Tiết kiệm", color: "#34c759" },
     ],
   },
+];
+
+const NOTE_LINKS = [
+  { href: "/ghi-chu", label: "Tất cả ghi chú", icon: Plus },
+  { href: "/log-loi", label: "Log lỗi", icon: Bug },
 ];
 
 const LAST_PAGE_KEY = "tododo.sidebar.lastPage";
@@ -169,12 +174,13 @@ export function Sidebar({ user, onHide, className }: { user: User; onHide: () =>
                       </Link>
                     );
                   })}
-                  {s.key === "notes" && (
-                    <Link href="/ghi-chu" data-active={pathname === "/ghi-chu" || undefined} className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground", pathname === "/ghi-chu" && "font-medium text-foreground hover:bg-transparent")}>
-                      <Plus className="size-2.5 shrink-0" />
-                      Tất cả ghi chú
-                    </Link>
-                  )}
+                  {s.key === "notes" &&
+                    NOTE_LINKS.map((link) => (
+                      <Link key={link.href} href={link.href} data-active={pathname === link.href || undefined} className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground", pathname === link.href && "font-medium text-foreground hover:bg-transparent")}>
+                        <link.icon className="size-2.5 shrink-0" />
+                        {link.label}
+                      </Link>
+                    ))}
                   {s.items.length === 0 && s.key !== "notes" && (
                     <div className={cn(row, "gap-3.5 pr-3 pl-10 text-muted-foreground opacity-60")} aria-disabled>
                       <i className="size-2.5 shrink-0 rounded-full" style={{ background: s.soon }} />

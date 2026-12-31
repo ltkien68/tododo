@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { BookHeart, CalendarCheck, CalendarHeart, Heart, Scale, Mail, ScrollText, CalendarDays, CalendarPlus, ChartColumn, ChartPie, Dumbbell, House, KeyRound, Landmark, LayoutGrid, ListTodo, LogOut, Menu, NotebookPen, PiggyBank, Receipt, Repeat, Search, type LucideIcon } from "lucide-react";
+import { BookHeart, Bug, CalendarCheck, CalendarHeart, Heart, Scale, Mail, ScrollText, CalendarDays, CalendarPlus, ChartColumn, ChartPie, Dumbbell, House, KeyRound, Landmark, LayoutGrid, ListTodo, LogOut, Menu, NotebookPen, PiggyBank, Receipt, Repeat, Search, type LucideIcon } from "lucide-react";
 import type { User } from "@/components/account-menu";
 import { PasswordDialog } from "@/components/password-dialog";
 import { SECTIONS, type Item } from "@/components/sidebar";
@@ -27,6 +27,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/suc-khoe/bmi": Scale,
   "/suc-khoe/tap-gym": Dumbbell,
   "/ghi-chu": NotebookPen,
+  "/log-loi": Bug,
   "/nhat-ky": BookHeart,
   "/nhat-ky/thu-tay": Mail,
   "/nhat-ky/biet-on": Heart,
@@ -41,7 +42,8 @@ const ICONS: Record<string, LucideIcon> = {
 
 // The bar shows the children of the section you are in; the parents (Task, Habits, Notes, Diary, Finance) live in the menu.
 const NOTES: Item = { href: "/ghi-chu", label: "Ghi chú", color: "#ffcc00", match: "/ghi-chu" };
-const sections = SECTIONS.map((s) => (s.key === "notes" ? { ...s, items: [NOTES] } : s)).filter((s) => s.items.length > 0);
+const BUG_LOG: Item = { href: "/log-loi", label: "Log lỗi", color: "#ffcc00" };
+const sections = SECTIONS.map((s) => (s.key === "notes" ? { ...s, items: [NOTES, BUG_LOG] } : s)).filter((s) => s.items.length > 0);
 const isActive = (i: Item, path: string) => (i.match ? path.startsWith(i.match) : path === i.href);
 
 export function MobileTabs({ user }: { user: User }) {

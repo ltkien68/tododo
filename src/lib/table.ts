@@ -122,7 +122,7 @@ export function removeOption(t: TableData, id: string, name: string): TableData 
   };
 }
 
-const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+export const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 
 const toNumber = (s: string) => Number(s.replace(",", "."));
 
