@@ -9,8 +9,11 @@ import { GYM_ROOT } from "@/components/gym/view-tabs";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useGym } from "@/lib/gym-store";
+import { BOUNCY_SPRING } from "@/lib/spring";
+import { cn } from "@/lib/utils";
 
 export const ALL = "Tất cả";
+const DRAWER_MS = 550;
 
 export function useMuscleFilter() {
   const [muscle, setMuscle] = useState(ALL);
@@ -29,33 +32,43 @@ export function useMuscleFilter() {
   return { shown, filter };
 }
 
-/** Nửa màn hình bên phải để kéo bài vào lịch. */
-export function LibraryPanel() {
+/** Ngăn kéo sát cạnh phải (màn hẹp: trên đầu trang) để kéo bài vào lịch. */
+export function LibraryPanel({ open }: { open: boolean }) {
   const { picked, setPicked } = useGym();
   const { shown, filter } = useMuscleFilter();
   return (
-    <aside className="grid content-start gap-3 rounded-xl border bg-card p-4 max-lg:order-first max-lg:max-h-[45dvh] max-lg:overflow-y-auto lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-      <h2 className="font-semibold">Bài tập</h2>
-      <p className="text-sm text-muted-foreground">Kéo vào một ngày, hoặc bấm dấu cộng rồi bấm ngày.</p>
-      {filter}
-      <ul className="grid gap-2">
-        {shown.map((exercise) => (
-          <li key={exercise.id} {...draggable({ exercise: exercise.id })} className="grid cursor-grab grid-cols-[auto_72px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg border p-2">
-            <GripVertical className="size-4 text-muted-foreground" />
-            <Figure image={exercise.image} alt={exercise.name} className="[&>span]:text-[0px]" />
-            <span className="text-sm font-medium">{exercise.name}</span>
-            <Button
-              variant={picked === exercise.id ? "default" : "ghost"}
-              size="icon"
-              aria-pressed={picked === exercise.id}
-              aria-label={`Chọn ${exercise.name} để xếp vào ngày`}
-              onClick={() => setPicked(picked === exercise.id ? null : exercise.id)}
-            >
-              <Plus />
-            </Button>
-          </li>
-        ))}
-      </ul>
+    // Phần ::after che khe hở bên phải khi lò xo kéo ngăn lố quá đích
+    <aside
+      inert={!open}
+      className={cn(
+        "sticky top-0 z-10 shrink-0 transition-[width,height,visibility] motion-reduce:transition-none max-lg:order-first max-lg:overflow-hidden lg:h-dvh lg:self-start lg:after:absolute lg:after:inset-y-0 lg:after:left-90 lg:after:w-20 lg:after:bg-card",
+        open ? "max-lg:h-[45dvh] lg:w-90" : "invisible max-lg:h-0 lg:w-0",
+      )}
+      style={{ transitionDuration: `${DRAWER_MS}ms`, transitionTimingFunction: BOUNCY_SPRING }}
+    >
+      <div className="grid h-full content-start gap-3 overflow-y-auto bg-card p-4 max-lg:border-b lg:w-90 lg:border-l">
+        <h2 className="font-semibold">Bài tập</h2>
+        <p className="text-sm text-muted-foreground">Kéo vào một ngày, hoặc bấm dấu cộng rồi bấm ngày.</p>
+        {filter}
+        <ul className="grid gap-2">
+          {shown.map((exercise) => (
+            <li key={exercise.id} {...draggable({ exercise: exercise.id })} className="grid cursor-grab grid-cols-[auto_72px_minmax(0,1fr)_auto] items-center gap-2 rounded-lg border p-2">
+              <GripVertical className="size-4 text-muted-foreground" />
+              <Figure image={exercise.image} alt={exercise.name} className="[&>span]:text-[0px]" />
+              <span className="text-sm font-medium">{exercise.name}</span>
+              <Button
+                variant={picked === exercise.id ? "default" : "ghost"}
+                size="icon"
+                aria-pressed={picked === exercise.id}
+                aria-label={`Chọn ${exercise.name} để xếp vào ngày`}
+                onClick={() => setPicked(picked === exercise.id ? null : exercise.id)}
+              >
+                <Plus />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </aside>
   );
 }

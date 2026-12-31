@@ -1,11 +1,18 @@
 /* A highlight whose two edges are separate springs: the leading one is stiffer, so it stretches, then the tail catches up. */
 
-// Lò xo giảm chấn tới hạn kiểu Apple cho CSS và WAAPI: rời chỗ êm, hãm êm, không nảy
-const SPRING_STEPS = 24;
-export const APPLE_SPRING = `linear(${Array.from({ length: SPRING_STEPS + 1 }, (_, step) => {
-  const t = (8.5 * step) / SPRING_STEPS;
-  return step === SPRING_STEPS ? 1 : (1 - (1 + t) * Math.exp(-t)).toFixed(4);
-}).join(",")})`;
+const SPRING_STEPS = 32;
+
+/** Đổi đáp ứng lò xo thành hàm `linear()` cho CSS và WAAPI; `span` là quãng thời gian lò xo được lấy mẫu. */
+const springEasing = (span: number, response: (t: number) => number) =>
+  `linear(${Array.from({ length: SPRING_STEPS + 1 }, (_, step) => (step === SPRING_STEPS ? 1 : response((span * step) / SPRING_STEPS).toFixed(4))).join(",")})`;
+
+// Lò xo giảm chấn tới hạn kiểu Apple: rời chỗ êm, hãm êm, không nảy
+export const APPLE_SPRING = springEasing(8.5, (t) => 1 - (1 + t) * Math.exp(-t));
+
+// Lò xo thiếu giảm chấn: lao quá đích một chút rồi dội về, như có quán tính
+const DAMPING = 0.68;
+const DAMPED = Math.sqrt(1 - DAMPING ** 2);
+export const BOUNCY_SPRING = springEasing(10, (t) => 1 - Math.exp(-DAMPING * t) * (Math.cos(DAMPED * t) + (DAMPING / DAMPED) * Math.sin(DAMPED * t)));
 
 const LEAD = { stiffness: 420, damping: 30 };
 const TAIL = { stiffness: 170, damping: 19 };
