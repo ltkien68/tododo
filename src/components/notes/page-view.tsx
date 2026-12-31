@@ -82,7 +82,7 @@ export function NotesHome() {
   const folding = useCollapsedPages();
   return (
     <div {...outside.props} className={cn("min-h-full transition-colors", outside.over && "bg-muted/40")}>
-      <div className="mx-auto max-w-3xl px-4 py-6 duration-200 animate-in fade-in md:px-8 md:py-10">
+      <div data-notes className="mx-auto max-w-3xl px-4 py-6 duration-200 animate-in fade-in md:px-8 md:py-10">
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-3xl font-semibold tracking-tight">Ghi chú</h1>
           <Button className="h-9 gap-1.5 bg-[#22a855] px-3 text-white hover:bg-[#22a855]/85" onClick={() => router.push(`/ghi-chu/${create(null).id}`)}>
@@ -111,7 +111,7 @@ export function PageView({ id }: { id: string }) {
   }, [id, unloaded, loadBlocks]);
   if (!p) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10 text-center text-sm text-muted-foreground">
+      <div data-notes className="mx-auto max-w-3xl px-4 py-10 text-center text-sm text-muted-foreground">
         Không tìm thấy trang này. <Link href="/ghi-chu" className="underline">Về danh sách ghi chú</Link>
       </div>
     );
@@ -119,7 +119,7 @@ export function PageView({ id }: { id: string }) {
   const parent = pages.find((x) => x.id === p.parentId);
   const back = parent ? `/ghi-chu/${parent.id}` : "/ghi-chu";
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6 duration-200 animate-in fade-in md:px-8 md:py-10">
+    <div data-notes className="mx-auto max-w-3xl px-4 py-6 duration-200 animate-in fade-in md:px-8 md:py-10">
       <div className="mb-4 flex items-center justify-between gap-2">
         <Link href={back} className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4 shrink-0" />

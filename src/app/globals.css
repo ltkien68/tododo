@@ -185,3 +185,8 @@ html:has([data-torch="on"]) {
   overflow: hidden;
   touch-action: none;
 }
+
+/* Phần Ghi chú ở chế độ tối dùng nền xám đậm như Notion; đặt trên main để phủ cả vùng đệm */
+.dark main:has([data-notes]) {
+  --background: #191919;
+}
