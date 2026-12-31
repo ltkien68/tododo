@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo 5 kiểu loang đổi giao diện</title>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Màu lấy theo src/app/globals.css */
+  :root { --bg:#f5f8f5; --fg:#14211a; --card:#fff; --muted:#53635a; --border:#dbe5de; --on:#e8efea; --brand:#22a855; }
+  :root.dark { --bg:#0a0a0a; --fg:#fafafa; --card:#171717; --muted:#a1a1a1; --border:#ffffff1a; --on:#262626; }
+  * { box-sizing:border-box; margin:0; }
+  body { min-height:100dvh; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:20px 16px 96px; }
+  h1 { font-size:24px; font-weight:600; }
+  .note { color:var(--muted); font-size:13px; min-height:40px; margin:10px 0 20px; }
+  button { font:inherit; color:inherit; cursor:pointer; background:none; border:1px solid var(--border); border-radius:10px; }
+  button:active { scale:.97; }
+  .picks { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .picks button { height:36px; padding:0 12px; font-size:13px; }
+  .picks button[aria-pressed=true] { background:var(--brand); border-color:var(--brand); color:#fff; }
+  ul { list-style:none; padding:0; background:var(--card); border:1px solid var(--border); border-radius:14px; }
+  li { display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--border); }
+  li:last-child { border:0; }
+  li svg { width:18px; height:18px; color:var(--muted); }
+  li.done { color:var(--muted); text-decoration:line-through; }
+  li.done svg { color:var(--brand); }
+  time { margin-left:auto; font-size:13px; color:var(--muted); }
+  nav { position:fixed; inset:auto 0 0; display:flex; justify-content:center; gap:40px; padding:10px; background:var(--bg); border-top:1px solid var(--border); }
+  nav button { border:0; display:grid; justify-items:center; font-size:11px; min-width:64px; }
+  nav svg { width:20px; height:20px; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
+</style>
+<style id="frame"></style>
+</head>
+<body>
+<main>
+  <h1>Hôm nay</h1>
+  <div class="picks" id="picks"></div>
+  <p class="note" id="note"></p>
+  <ul>
+    <li class="done"><i data-lucide="circle-check"></i>Uống đủ 2 lít nước<time>07:00</time></li>
+    <li><i data-lucide="circle"></i>Gửi báo cáo tuần<time>09:30</time></li>
+    <li><i data-lucide="circle"></i>Đóng tiền điện<time>12:00</time></li>
+    <li><i data-lucide="circle"></i>Chạy bộ 20 phút<time>17:30</time></li>
+    <li><i data-lucide="circle"></i>Viết nhật ký biết ơn<time>21:00</time></li>
+  </ul>
+</main>
+<nav>
+  <button id="toggle"><i data-lucide="sun-moon"></i>Đổi giao diện</button>
+  <button id="replay"><i data-lucide="repeat"></i>Lặp 2 lần</button>
+</nav>
+<script>
+const clamp = (v) => Math.min(1, Math.max(0, v));
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+// ngẫu nhiên có hạt giống: mỗi lần bấm một hình khác, nhưng ổn định giữa các khung hình
+let seed = 1;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const between = (a, b) => a + (b - a) * rnd();
+const poly = (pts) => "M" + pts.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L") + "Z";
+// chiều quay phải cùng chiều với ribbon, nếu không chỗ chồng nhau bị thủng
+const dot = (x, y, r) => poly(Array.from({ length: 14 }, (_, i) => [x + r * Math.cos((-i / 14) * 2 * Math.PI), y + r * Math.sin((-i / 14) * 2 * Math.PI)]));
+
+/** Dải nét có bề dày thay đổi, chỉ vẽ phần `shown` (0..1) của đường. */
+function ribbon(pts, shown, width) {
+  if (shown <= 0) return "";
+  const end = shown * (pts.length - 1), n = Math.floor(end), f = end - n;
+  const cut = pts.slice(0, n + 1);
+  if (n < pts.length - 1) cut.push([pts[n][0] + (pts[n + 1][0] - pts[n][0]) * f, pts[n][1] + (pts[n + 1][1] - pts[n][1]) * f]);
+  const left = [], right = [];
+  cut.forEach((p, i) => {
+    const a = cut[Math.max(0, i - 1)], b = cut[Math.min(cut.length - 1, i + 1)];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len, w = width(i / (pts.length - 1)) / 2;
+    left.push([p[0] + nx * w, p[1] + ny * w]);
+    right.unshift([p[0] - nx * w, p[1] - ny * w]);
+  });
+  return poly(left.concat(right));
+}
+
+/** Đường đi qua các điểm mốc, chia nhỏ và run tay. */
+function wobble(anchors, steps, jitter) {
+  const out = [];
+  for (let s = 0; s < anchors.length - 1; s++) {
+    const [ax, ay] = anchors[s], [bx, by] = anchors[s + 1];
+    for (let i = s ? 1 : 0; i <= steps; i++) out.push([ax + ((bx - ax) * i) / steps + between(-jitter, jitter), ay + ((by - ay) * i) / steps + between(-jitter, jitter)]);
+  }
+  return out;
+}
+
+/** Một chiếc lá nhọn hai đầu, mọc từ cuống (x, y) theo hướng `angle`. */
+function leaf(x, y, angle, len) {
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const side = (dir) => Array.from({ length: 13 }, (_, i) => {
+    const u = dir > 0 ? i / 12 : 1 - i / 12, half = dir * len * 0.36 * Math.sin(Math.PI * u) ** 0.8;
+    return [x + cos * u * len - sin * half, y + sin * u * len + cos * half];
+  });
+  // đi bên +1 trước để cùng chiều quay với ribbon, nếu không chỗ chồng nhau bị thủng
+  return poly([...side(1), ...side(-1)]);
+}
+
+/** Khoảng trống lớn nhất còn lại giữa các nét, để biết phải phình bao nhiêu mới kín màn hình. */
+function largestGap(lines, w, h) {
+  const pts = lines.flat();
+  let gap = 0;
+  for (let x = 0; x <= w; x += w / 24)
+    for (let y = 0; y <= h; y += h / 24) gap = Math.max(gap, Math.min(...pts.map((p) => Math.hypot(p[0] - x, p[1] - y))));
+  return gap;
+}
+const swell = (t, gap) => clamp((t - 0.55) / 0.45) ** 2 * gap * 2.4;
+const farthest = (x, y, w, h) => Math.hypot(Math.max(x, w - x), Math.max(y, h - y));
+
+const EFFECTS = [
+  {
+    name: "Mực thấm giấy",
+    note: "Như giọt mực rơi lên trang chép kinh: mép xơ theo thớ giấy, vài tia chạy trước, giọt bắn loang theo. Đây là kiểu an toàn nhất trong năm.",
+    ms: 1300,
+    make(x, y, w, h) {
+      const R = farthest(x, y, w, h);
+      const waves = Array.from({ length: 5 }, (_, i) => ({ f: [3, 7, 13, 29, 61][i], a: [0.09, 0.07, 0.045, 0.03, 0.018][i], p: between(0, 7) }));
+      const fibres = Array.from({ length: 360 }, () => rnd() ** 9 * 0.3);
+      const drops = Array.from({ length: 28 }, () => ({ a: between(0, 6.29), d: between(0.15, 1), r: between(3, 15) }));
+      return (t) => {
+        const r = R * ease(t) * 1.3;
+        const edge = fibres.map((fib, i) => {
+          const a = (-i / 360) * 2 * Math.PI;
+          const k = waves.reduce((s, v) => s + v.a * Math.sin(v.f * a + v.p + t * 2), 1) + fib * (1 - t);
+          return [x + Math.cos(a) * r * k, y + Math.sin(a) * r * k];
+        });
+        return poly(edge) + drops.map((d) => dot(x + Math.cos(d.a) * R * d.d, y + Math.sin(d.a) * R * d.d, d.r * clamp((r / R - d.d + 0.22) * 6))).join("");
+      };
+    },
+  },
+  {
+    name: "Tô bút sáp",
+    note: "Giao diện mới được tô kín bằng từng nét chéo qua lại, kiểu gạch xoá cho xong việc. Nét đầu bắt đầu ở phía nút bấm.",
+    ms: 1400,
+    make(x, y, w, h) {
+      const gap = 74, span = w + h, count = Math.ceil(span / gap) + 2;
+      const strokes = Array.from({ length: count }, (_, i) => {
+        const c = i * gap - gap / 2;
+        const ends = [[c + between(10, 60), -between(10, 60)], [c - h - between(10, 60), h + between(10, 60)]];
+        return wobble(i % 2 ? ends.reverse() : ends, 22, 7);
+      });
+      if (x + y > span / 2) strokes.reverse();
+      return (t) => strokes.map((s, i) => ribbon(s, clamp((t * 1.04 - (i / count) * 0.78) / 0.2), (u) => (gap * 1.25 + 9 * Math.sin(u * 23 + i)) * (1 + clamp((t - 0.8) * 3)))).join("");
+    },
+  },
+  {
+    name: "Lá non mọc",
+    note: "Theo tông xanh lá non của app: cành mọc từ nút bấm, đâm lá dọc theo nhánh, rồi lá lớn dần tới khi che kín màn hình.",
+    ms: 1700,
+    make(x, y, w, h) {
+      const R = farthest(x, y, w, h), veins = [];
+      const grow = (from, angle, len, born, depth) => {
+        const pts = [from];
+        let [px, py] = from, a = angle;
+        for (let i = 1; i <= 10; i++) {
+          a += between(-0.17, 0.17);
+          pts.push([(px += (Math.cos(a) * len) / 10), (py += (Math.sin(a) * len) / 10)]);
+          if (depth < 2 && i % 3 === 0) grow([px, py], a + (rnd() < 0.5 ? -1 : 1) * between(0.6, 1.1), len * between(0.35, 0.5), born + (i / 10) * 0.3, depth + 1);
+        }
+        veins.push({ pts, born, depth });
+      };
+      const aim = Math.atan2(h / 2 - y, w / 2 - x);
+      [-1.05, -0.4, 0.15, 0.8].forEach((d) => grow([x, y], aim + d + between(-0.15, 0.15), R * between(0.8, 1.05), 0, 0));
+      const gap = largestGap(veins.map((v) => v.pts), w, h);
+      const leaves = veins.flatMap((v) => [2, 4, 6, 8, 10].map((i) => {
+        const [px, py] = v.pts[i], [qx, qy] = v.pts[i - 1];
+        const tilt = i === 10 ? 0 : (i % 4 ? 1 : -1) * between(0.7, 1.2);
+        return { px, py, angle: Math.atan2(py - qy, px - qx) + tilt, born: v.born + (i / 10) * 0.4, size: between(0.8, 1.25) };
+      }));
+      return (t) => dot(x, y, 26 * clamp(t * 6) + gap * 3 * clamp((t - 0.55) / 0.45) ** 2)
+        + veins.map((v) => ribbon(v.pts, clamp((t - v.born) / 0.4), (u) => [22, 10, 5][v.depth] * (1 - u * 0.85))).join("")
+        + leaves.map((l) => {
+          const len = (38 * clamp((t - l.born) * 5) + gap * 3.6 * clamp((t - 0.5) / 0.5) ** 2) * l.size;
+          return len > 0 ? leaf(l.px, l.py, l.angle, len) : "";
+        }).join("");
+    },
+  },
+  {
+    name: "Cọ quét dấu tích",
+    note: "Một nhát cọ khô hình dấu tích trong logo quét qua màn hình, còn xước sợi lông, rồi mực đầy nốt phần còn lại.",
+    ms: 1500,
+    make(x, y, w, h) {
+      const bristles = Array.from({ length: 34 }, (_, i) => {
+        const o = (i - 17) * (Math.min(w, h) / 120) + between(-3, 3);
+        const line = wobble([[w * 0.02 + o, h * 0.45 + o], [w * 0.36 + o, h * 0.74 + o], [w * 0.55 + o, h * 0.48 + o], [w * 1.06 + o, h * 0.06 + o]], 14, 3);
+        return { line, lag: rnd() * 0.12, reach: between(0.84, 1), thick: between(3, 17) };
+      });
+      const gap = largestGap(bristles.map((b) => b.line), w, h);
+      return (t) => bristles.map((b) => ribbon(b.line, clamp((t - b.lag) / 0.45) * (t > 0.6 ? 1 : b.reach), (u) => b.thick * (1 - u * 0.5) + swell(t, gap))).join("");
+    },
+  },
+  {
+    name: "Xé lịch bloc",
+    note: "Kiểu duy nhất mà màu cũ rời đi: cả màn hình bị xé như một tờ lịch, rách dần từ trái sang rồi rơi xuống, để lộ giao diện mới bên dưới.",
+    ms: 1300,
+    old: true,
+    make(x, y, w, h) {
+      const teeth = Array.from({ length: 61 }, (_, i) => [(w * i) / 60, 34 + between(-9, 9) + (i % 2 ? 6 : 0)]);
+      return (t) => {
+        const torn = clamp(t / 0.45) * 60, fall = clamp((t - 0.45) / 0.55) ** 2;
+        const top = teeth.map(([px, py], i) => [px, py * clamp(torn - i)]);
+        const d = poly([...top, [w, h], [0, h]]);
+        return { d, transform: `translate(${fall * w * 0.12}px, ${fall * h * 1.15}px) rotate(${clamp(t / 0.45) * 1.2 + fall * 17}deg)` };
+      };
+    },
+  },
+];
+
+let current = 0, busy = false;
+const root = document.documentElement, frame = document.getElementById("frame"), note = document.getElementById("note");
+
+function run(button) {
+  if (busy) return Promise.resolve();
+  if (!document.startViewTransition) {
+    note.textContent = "Trình duyệt này chưa hỗ trợ View Transitions, hãy mở bằng Chrome, Edge hoặc Safari mới.";
+    return Promise.resolve();
+  }
+  busy = true;
+  const fx = EFFECTS[current], box = button.getBoundingClientRect(), w = innerWidth, h = innerHeight;
+  seed = 1 + Math.floor(Math.random() * 1e6);
+  const draw = fx.make(box.left + box.width / 2, box.top + box.height / 2, w, h);
+  const layer = `::view-transition-${fx.old ? "old" : "new"}(root)`;
+  const paint = (t) => {
+    const shape = draw(t), d = shape.d ?? shape;
+    frame.textContent = `${layer}{clip-path:path("${d || "M0 0Z"}");transform:${shape.transform ?? "none"};transform-origin:0 0}` +
+      (fx.old ? "::view-transition-old(root){z-index:2}::view-transition-new(root){z-index:1}" : "");
+  };
+  const transition = document.startViewTransition(() => { root.classList.toggle("dark"); paint(0); });
+  transition.ready.then(() => {
+    // hoạt ảnh rỗng để giữ view transition sống đủ thời lượng
+    root.animate({ opacity: [1, 1] }, { duration: fx.ms, pseudoElement: layer });
+    const start = performance.now();
+    const tick = (now) => {
+      if (!busy) return;
+      const t = clamp((now - start) / fx.ms);
+      paint(t);
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }, () => {});
+  return transition.finished.finally(() => { busy = false; frame.textContent = ""; });
+}
+
+const picks = document.getElementById("picks");
+function choose(i) {
+  current = i;
+  note.textContent = EFFECTS[i].note;
+  [...picks.children].forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+}
+EFFECTS.forEach((fx, i) => {
+  const b = document.createElement("button");
+  b.textContent = `${i + 1}. ${fx.name}`;
+  b.onclick = () => choose(i);
+  picks.append(b);
+});
+choose(0);
+const toggle = document.getElementById("toggle");
+toggle.onclick = () => run(toggle);
+document.getElementById("replay").onclick = () => run(toggle).then(() => setTimeout(() => run(toggle), 500));
+window.lucide?.createIcons();
+</script>
+</body>
+</html>

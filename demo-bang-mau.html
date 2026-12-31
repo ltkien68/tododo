@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thử bảng màu giao diện sáng</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--background); color: var(--foreground); font: 14px/1.5 Geist, system-ui, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  svg.lucide { width: 16px; height: 16px; flex: none; }
+  .bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .bar button { min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+  .bar button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+  .app { display: grid; grid-template-columns: 232px 1fr; border-bottom: 1px solid var(--border); }
+  aside { background: var(--sidebar); border-right: 1px solid var(--sidebar-border); padding: 16px 12px; }
+  .row { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; border-radius: 10px; }
+  .row.sub { padding-left: 38px; color: var(--muted-foreground); }
+  .row.on { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); font-weight: 500; }
+  .dot { width: 10px; height: 10px; border-radius: 99px; flex: none; }
+  main { padding: 32px; min-width: 0; }
+  h1 { margin: 0; font-size: 30px; letter-spacing: -.02em; }
+  h2 { margin: 0 0 12px; font-size: 15px; }
+  .muted { color: var(--muted-foreground); }
+  .grid { display: grid; grid-template-columns: 7fr 5fr; gap: 16px; margin-top: 24px; max-width: 960px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; min-width: 0; }
+  .input { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; margin-bottom: 4px; border: 1px solid var(--input); border-radius: 12px; color: var(--muted-foreground); }
+  .item { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--border); }
+  .item:last-child { border: 0; }
+  .item > span:nth-child(2) { flex: 1; }
+  .box { width: 20px; height: 20px; border: 1px solid var(--input); border-radius: 6px; flex: none; }
+  .tag { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--c); color: var(--t); }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .btn { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); }
+  .btn.p { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+  .btn.s { background: var(--secondary); border-color: transparent; }
+  .btn.d { color: var(--destructive); }
+  .info { padding: 24px 16px; max-width: 960px; margin: auto; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .sw { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--card); font-size: 12px; }
+  .sw i { display: block; height: 44px; border-bottom: 1px solid var(--border); }
+  .sw div { padding: 6px 8px; }
+  pre { overflow-x: auto; padding: 16px; border-radius: 12px; background: var(--muted); font-size: 12px; }
+  @media (max-width: 760px) { .app { grid-template-columns: 1fr; } aside { display: none; } .grid { grid-template-columns: 1fr; } main { padding: 20px 16px; } }
+</style>
+
+<nav class="bar" aria-label="Chọn bảng màu"></nav>
+
+<div class="app">
+  <aside>
+    <div class="row"><svg viewBox="0 0 96 48" width="26" height="14" aria-hidden="true"><path fill="#22a855" d="M20 26C21 22.5 25 22 28 24.5C32 28 35 32 37.5 34C45 21 62 8 90 6C91 6.5 90 8 88 8.5C70 15 55 28 45 41.5C43 44.5 39.5 44.5 37 42C32 36 27 32 21.5 30C19.5 29 19.3 27.5 20 26Z"/></svg><b>Tododo</b></div>
+    <div class="row"><i data-lucide="search"></i><span class="muted">Tìm kiếm</span></div>
+    <div class="row on"><i data-lucide="house"></i>Trang chủ</div>
+    <div class="row"><i data-lucide="list-todo"></i>Công việc</div>
+    <div class="row sub"><i class="dot" style="background:#007aff"></i>Hôm nay</div>
+    <div class="row sub"><i class="dot" style="background:#ff9500"></i>Lên lịch</div>
+    <div class="row sub"><i class="dot" style="background:#ff3b30"></i>Lịch</div>
+    <div class="row sub"><i class="dot" style="background:#34c759"></i>Ma trận</div>
+    <div class="row"><i data-lucide="repeat"></i>Thói quen</div>
+    <div class="row"><i data-lucide="heart-pulse"></i>Sức khoẻ</div>
+    <div class="row"><i data-lucide="notebook-pen"></i>Ghi chú</div>
+    <div class="row"><i data-lucide="wallet"></i>Tài chính</div>
+  </aside>
+  <main>
+    <h1>Chủ nhật, 27 tháng 12</h1>
+    <div class="muted">Còn 2 task và 1 thói quen chưa xong</div>
+    <div class="grid">
+      <section class="card">
+        <h2>Task hôm nay <span class="muted">1/3</span></h2>
+        <div class="input"><i data-lucide="plus"></i>Thêm task mới</div>
+        <div class="item"><span class="box"></span><span>Soạn kế hoạch tuần</span><span class="tag" style="--c:#dbe9ee;--t:#1e3a44">Công việc</span></div>
+        <div class="item"><span class="box"></span><span>Gọi cho phòng khám</span><span class="tag" style="--c:#f4dcdc;--t:#4a2323">Gấp</span></div>
+        <div class="item"><span class="box" style="border-color:#22a855;background:#22a8551f"></span><span class="muted"><s>Tưới cây</s></span><span class="tag" style="--c:#dcefdc;--t:#1f3d24">Nhà</span></div>
+      </section>
+      <section class="card">
+        <h2>Thói quen hôm nay <span class="muted">1/2</span></h2>
+        <div class="item"><i data-lucide="book-open" style="color:#af52de"></i><span>Đọc 20 trang<br><small class="muted">Chuỗi 6 ngày</small></span><span class="box"></span></div>
+        <div class="item"><i data-lucide="dumbbell" style="color:#ff9500"></i><span>Tập thể dục<br><small class="muted">Chuỗi 12 ngày</small></span><span class="box" style="border-color:#ff9500;background:#ff95001f"></span></div>
+        <div class="btns">
+          <button class="btn p">Lưu</button>
+          <button class="btn s">Để sau</button>
+          <button class="btn">Huỷ</button>
+          <button class="btn d">Xoá</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="info">
+  <h2 id="name"></h2>
+  <p id="note" class="muted"></p>
+  <div class="swatches"></div>
+  <h2 style="margin-top:24px">Token cho <code>:root</code> trong globals.css</h2>
+  <pre></pre>
+</div>
+
+<script src="https://unpkg.com/lucide@1.94.0"></script>
+<script>
+  const KEYS = ["background", "foreground", "card", "sidebar", "sidebar-accent", "primary", "primary-foreground", "secondary", "muted", "muted-foreground", "border", "input", "ring", "destructive"];
+  // Values follow the order of KEYS.
+  const PALETTES = [
+    ["Hiện tại", "Trắng và xám thuần, không sắc. Để đối chiếu.",
+      ["#ffffff", "#0a0a0a", "#ffffff", "#fafafa", "#f5f5f5", "#171717", "#fafafa", "#f5f5f5", "#f5f5f5", "#737373", "#e5e5e5", "#e5e5e5", "#a1a1a1", "#e7000b"]],
+    ["A · Lá non", "Nền ngả xanh lá rất nhẹ, nút chính xanh đậm cùng tông logo và dấu tích.",
+      ["#f5f8f5", "#14211a", "#ffffff", "#ebf2ed", "#dbe8df", "#15733a", "#ffffff", "#e7efe9", "#ecf2ee", "#53635a", "#dbe5de", "#cbd8cf", "#15733a", "#c4232b"]],
+    ["B · Giấy ấm", "Màu giấy ngà và mực nâu đen, dịu mắt khi viết nhật ký, ghi chú lâu.",
+      ["#f8f5ef", "#27221a", "#fffdf9", "#f1ece2", "#e6dfd1", "#3b3326", "#fffdf9", "#eee9de", "#f1ede4", "#6b6354", "#e5ded0", "#d6cdbb", "#8a7a5c", "#b3261e"]],
+    ["C · Xám Apple", "Nền xám lạnh, thẻ trắng nổi rõ, nút xanh dương hợp các chấm màu Apple đang dùng.",
+      ["#f2f2f7", "#1c1c1e", "#ffffff", "#e9e9ef", "#dcdce4", "#0062cc", "#ffffff", "#e7e7ed", "#ececf1", "#5f5f66", "#dddde3", "#cfcfd6", "#0062cc", "#c9252d"]],
+  ];
+  // Tokens that reuse another colour.
+  const ALIASES = { "card-foreground": "foreground", popover: "card", "popover-foreground": "foreground", "secondary-foreground": "foreground", accent: "muted", "accent-foreground": "foreground", "sidebar-foreground": "foreground", "sidebar-primary": "primary", "sidebar-primary-foreground": "primary-foreground", "sidebar-accent-foreground": "foreground", "sidebar-border": "border", "sidebar-ring": "ring" };
+
+  const bar = document.querySelector(".bar");
+  function show(index) {
+    const [name, note, values] = PALETTES[index];
+    const tokens = Object.fromEntries(KEYS.map((key, i) => [key, values[i]]));
+    for (const [alias, source] of Object.entries(ALIASES)) tokens[alias] = tokens[source];
+    for (const [key, value] of Object.entries(tokens)) document.documentElement.style.setProperty(`--${key}`, value);
+    document.querySelector("#name").textContent = name;
+    document.querySelector("#note").textContent = note;
+    document.querySelector(".swatches").innerHTML = KEYS.map((key) => `<div class="sw"><i style="background:${tokens[key]}"></i><div>${key}<br><span class="muted">${tokens[key]}</span></div></div>`).join("");
+    document.querySelector("pre").textContent = Object.entries(tokens).map(([key, value]) => `  --${key}: ${value};`).join("\n");
+    [...bar.children].forEach((button, i) => button.setAttribute("aria-pressed", i === index));
+  }
+
+  PALETTES.forEach(([name], i) => {
+    const button = bar.appendChild(document.createElement("button"));
+    button.textContent = name;
+    button.onclick = () => show(i);
+  });
+  show(1);
+  window.lucide?.createIcons();
+</script>
+</html>

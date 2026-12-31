@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo hiệu ứng tải trang</title>
+<style>
+  /* Màu và bo góc lấy theo src/app/globals.css */
+  :root {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --border: oklch(0.922 0 0);
+    --brand: #22a855;
+    --radius: 0.625rem;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: oklch(0.145 0 0);
+      --foreground: oklch(0.985 0 0);
+      --muted: oklch(0.269 0 0);
+      --muted-foreground: oklch(0.708 0 0);
+      --border: oklch(1 0 0 / 10%);
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100dvh;
+    background: var(--background);
+    color: var(--foreground);
+    font: 15px/1.5 system-ui, sans-serif;
+  }
+  [hidden] { display: none !important; }
+
+  button {
+    font: inherit;
+    color: inherit;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.45rem 0.9rem;
+    cursor: pointer;
+    transition: transform 160ms var(--ease-out), background-color 160ms ease;
+  }
+  button:active { transform: scale(0.97); }
+  @media (hover: hover) { button:hover { background: var(--muted); } }
+
+  /* Trang đích */
+  main { max-width: 30rem; margin: 0 auto; padding: 3rem 1.25rem; }
+  h1 { font-size: 1.6rem; letter-spacing: -0.02em; margin-bottom: 1rem; }
+  ul { list-style: none; padding: 0; margin-bottom: 2rem; }
+  li { padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
+  .controls { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+  .enter > * { animation: rise 320ms var(--ease-out) backwards; }
+  .enter > ul { animation-delay: 50ms; }
+  .enter > .controls { animation-delay: 110ms; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+  /* Màn tải */
+  .loader {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1.25rem;
+    background: var(--background);
+    transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out), visibility 260ms;
+  }
+  .loader:not(.visible) { opacity: 0; visibility: hidden; transform: scale(1.03); }
+
+  .logo { width: 3.5rem; height: 3.5rem; }
+
+  .stage { display: grid; place-items: center; width: 13rem; height: 3.5rem; }
+  .stage > * { grid-area: 1 / 1; }
+
+  .track {
+    width: 100%;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--muted);
+    clip-path: inset(0 0 round 99px);
+  }
+  .fill {
+    height: 100%;
+    background: var(--brand);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  /* Chạy nhanh rồi chậm dần, không bao giờ tự đầy khi dữ liệu chưa về */
+  .loading .fill { transform: scaleX(0.9); transition: transform 8s cubic-bezier(0.1, 0.7, 0.2, 1); }
+  .full .fill { transform: scaleX(1); transition: transform 280ms var(--ease-out); }
+
+  .badge {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: var(--brand);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    transform: rotate(-270deg) scale(0.5);
+  }
+  .badge path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+  /* Thanh đầy co lại vào giữa, rồi vòng tròn xoay ra dấu tích */
+  .done .track {
+    clip-path: inset(0 calc(50% - 3px) round 99px);
+    opacity: 0;
+    transition: clip-path 240ms var(--ease-in-out), opacity 80ms linear 200ms;
+  }
+  .done .badge {
+    opacity: 1;
+    transform: none;
+    transition: transform 520ms var(--ease-out) 200ms, opacity 120ms linear 200ms;
+  }
+  .done .badge path { stroke-dashoffset: 0; transition: stroke-dashoffset 260ms var(--ease-out) 480ms; }
+
+  .status { color: var(--muted-foreground); min-height: 1.5em; }
+  .failed .track { opacity: 0.4; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loader:not(.visible), .badge { transform: none; }
+    .done .track { clip-path: inset(0 0 round 99px); }
+    .done .badge path { stroke-dashoffset: 0; transition: none; }
+    .enter > * { animation-name: fade; }
+    @keyframes fade { from { opacity: 0; } }
+  }
+</style>
+</head>
+<body>
+
+<main id="page" inert>
+  <h1>Hôm nay</h1>
+  <ul id="tasks"></ul>
+  <div class="controls">
+    <button type="button" data-delay="2000">Tải chậm</button>
+    <button type="button" data-delay="0">Dữ liệu có sẵn</button>
+    <button type="button" data-delay="1500" data-fail>Lỗi mạng</button>
+  </div>
+</main>
+
+<div class="loader" id="loader">
+  <!-- Logo giống src/components/logo.tsx -->
+  <svg class="logo" viewBox="10 3 90 90" fill="currentColor" aria-hidden="true">
+    <path fill="#22a855" d="M20 26C21 22.5 25 22 28 24.5C32 28 35 32 37.5 34C45 21 62 8 90 6C91 6.5 90 8 88 8.5C70 15 55 28 45 41.5C43 44.5 39.5 44.5 37 42C32 36 27 32 21.5 30C19.5 29 19.3 27.5 20 26Z"/>
+    <path d="M35.5 47Q40 52 44.5 47.5V57H35.5Z"/>
+    <path fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round" d="M40 56V86H56A20 20 0 0 0 56 46"/>
+    <circle cx="56" cy="46" r="4.5"/>
+  </svg>
+  <div class="stage" aria-hidden="true">
+    <div class="track"><div class="fill"></div></div>
+    <div class="badge">
+      <!-- Icon "check" của lucide -->
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path pathLength="1" d="M20 6 9 17l-5-5"/>
+      </svg>
+    </div>
+  </div>
+  <p class="status" role="status"></p>
+  <button type="button" id="retry" hidden>Thử lại</button>
+</div>
+
+<script>
+  // Dữ liệu về nhanh hơn mức này thì không hiện màn tải, tránh chớp màn hình
+  const SHOW_AFTER_MS = 150;
+  const FILL_MS = 280;
+  const CHECK_MS = 1000;
+
+  const loader = document.getElementById("loader");
+  const page = document.getElementById("page");
+  const status = loader.querySelector(".status");
+  const retryButton = document.getElementById("retry");
+  const taskList = document.getElementById("tasks");
+  let isBusy = false;
+
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function setLoader(phase, message) {
+    loader.className = `loader visible ${phase}`;
+    status.textContent = message;
+  }
+
+  function renderTasks(tasks) {
+    taskList.replaceChildren(...tasks.map((title) => {
+      const item = document.createElement("li");
+      item.textContent = title;
+      return item;
+    }));
+  }
+
+  function showPage() {
+    loader.classList.remove("visible");
+    page.inert = false;
+    page.classList.remove("enter");
+    void page.offsetWidth; // ép tính lại bố cục để animation chạy lại
+    page.classList.add("enter");
+  }
+
+  // loadData: hàm trả về Promise, thay bằng fetch thật khi đưa vào app
+  async function loadWithScreen(loadData) {
+    if (isBusy) return;
+    isBusy = true;
+    page.inert = true;
+    retryButton.hidden = true;
+
+    let isShown = false;
+    const showTimer = setTimeout(() => {
+      isShown = true;
+      loader.className = "loader visible";
+      void loader.offsetWidth; // thanh phải bắt đầu từ 0 rồi mới chạy
+      setLoader("loading", "Đang tải dữ liệu...");
+    }, SHOW_AFTER_MS);
+
+    try {
+      renderTasks(await loadData());
+      clearTimeout(showTimer);
+      if (isShown) {
+        setLoader("full", "Đang tải dữ liệu...");
+        await wait(FILL_MS);
+        setLoader("full done", "Xong rồi");
+        await wait(CHECK_MS);
+      }
+      showPage();
+    } catch (error) {
+      clearTimeout(showTimer);
+      console.error(error);
+      setLoader("failed", "Không tải được dữ liệu. Kiểm tra mạng rồi thử lại.");
+      retryButton.hidden = false;
+    } finally {
+      isBusy = false;
+    }
+  }
+
+  async function fakeFetch(delayMs, shouldFail) {
+    await wait(delayMs);
+    if (shouldFail) throw new Error("Giả lập lỗi mạng");
+    return ["Tập thể dục 30 phút", "Đọc 20 trang sách", "Ghi nhật ký biết ơn"];
+  }
+
+  for (const button of document.querySelectorAll("[data-delay]")) {
+    button.addEventListener("click", () => {
+      loadWithScreen(() => fakeFetch(Number(button.dataset.delay), "fail" in button.dataset));
+    });
+  }
+  retryButton.addEventListener("click", () => loadWithScreen(() => fakeFetch(2000, false)));
+
+  loadWithScreen(() => fakeFetch(2000, false));
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thử animation chọn giới tính</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; background: #0a0a0a; color: #fafafa; font: 600 17px system-ui, sans-serif; }
+  fieldset { border: 0; padding: 4px; margin: 0; width: 272px; background: #262626; border-radius: 16px; }
+  legend { position: absolute; clip-path: inset(50%); }
+  .track { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 48px; }
+  label, .thumb span { display: grid; place-items: center; cursor: pointer; border-radius: 12px; }
+  input { position: absolute; opacity: 0; pointer-events: none; }
+  label:has(:focus-visible) { outline: 2px solid #fafafa; }
+  /* A green copy of the labels, clipped to the thumb: text turns black exactly where green is. */
+  .thumb { position: absolute; inset: -4px; padding: 4px; display: grid; grid-template-columns: 1fr 1fr; background: #34c759; color: #000; pointer-events: none; clip-path: inset(4px 50% 4px 4px round 12px); }
+</style>
+
+<fieldset>
+  <legend>Giới tính</legend>
+  <div class="track">
+    <label><input type="radio" name="sex" value="0" checked>Nam</label>
+    <label><input type="radio" name="sex" value="1">Nữ</label>
+    <div class="thumb" aria-hidden="true"><span>Nam</span><span>Nữ</span></div>
+  </div>
+</fieldset>
+
+<script>
+  const thumb = document.querySelector(".thumb");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+  // Each edge is its own spring: the leading one is stiffer, so the thumb stretches, then the tail catches up.
+  const LEAD = { stiffness: 420, damping: 30 };
+  const TAIL = { stiffness: 170, damping: 19 };
+  const left = { at: 0, to: 0, speed: 0 };
+  const right = { at: 0.5, to: 0.5, speed: 0 };
+  let frame, last;
+
+  function step(edge, dt) {
+    edge.speed += (edge.stiffness * (edge.to - edge.at) - edge.damping * edge.speed) * dt;
+    edge.at += edge.speed * dt;
+  }
+
+  function draw() {
+    const stretch = Math.max(0, right.at - left.at - 0.5);
+    const squash = stretch * 12; // px: gets slightly thinner while stretched
+    // The thumb box includes the 4px padding, so the overshoot past the end stays visible.
+    const x = (at) => `calc((100% - 8px) * ${at} + 4px)`;
+    thumb.style.clipPath = `inset(${4 + squash}px ${x(1 - right.at)} ${4 + squash}px ${x(left.at)} round 12px)`;
+  }
+
+  function tick(now) {
+    // Fixed small steps keep the spring stable after a dropped frame or a background tab.
+    for (let t = Math.min(now - last, 64); t > 0; t -= 4) {
+      step(left, Math.min(t, 4) / 1000);
+      step(right, Math.min(t, 4) / 1000);
+    }
+    last = now;
+    draw();
+    const moving = [left, right].some((e) => Math.abs(e.to - e.at) > 0.0005 || Math.abs(e.speed) > 0.005);
+    frame = moving ? requestAnimationFrame(tick) : 0;
+  }
+
+  document.querySelector("fieldset").addEventListener("change", (event) => {
+    const index = Number(event.target.value);
+    const goingRight = index === 1;
+    Object.assign(left, goingRight ? TAIL : LEAD, { to: index / 2 });
+    Object.assign(right, goingRight ? LEAD : TAIL, { to: (index + 1) / 2 });
+    if (reduced.matches) {
+      for (const edge of [left, right]) Object.assign(edge, { at: edge.to, speed: 0 });
+      draw();
+    } else if (!frame) {
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    }
+  });
+</script>
+</html>

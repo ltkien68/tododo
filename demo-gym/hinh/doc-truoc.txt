@@ -1,0 +1,15 @@
+Đặt hình .jpg vào thư mục này đúng tên bên dưới, tải lại trang là hiện.
+<mã>.jpg là hình minh họa, <mã>-1.jpg đến <mã>-3.jpg là hình từng bước.
+
+squat      Squat với đòn tạ
+deadlift   Deadlift
+bench      Đẩy ngực ngang
+incline    Đẩy tạ đơn ghế dốc
+ohp        Đẩy vai đứng
+lateral    Nâng tạ ngang vai
+row        Kéo tạ đòn gập người
+pulldown   Kéo xô trên máy
+curl       Cuốn tạ tay trước
+pushdown   Đè cáp tay sau
+legpress   Đạp đùi
+plank      Plank

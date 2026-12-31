@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo soi mật khẩu bằng đèn pin</title>
+<style>
+  /* Màu lấy theo src/app/globals.css */
+  :root { --bg:#f5f8f5; --fg:#14211a; --card:#fff; --muted:#53635a; --border:#dbe5de; --brand:#15733a; }
+  * { box-sizing:border-box; margin:0; }
+  body { min-height:100dvh; display:grid; place-content:center; padding:16px; overflow:hidden; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui,sans-serif; }
+  body.on { touch-action:none; }
+  main { width:min(340px, 100vw - 32px); }
+  h1 { font-size:22px; font-weight:600; margin-bottom:16px; }
+  .field { position:relative; height:56px; background:var(--card); border:1px solid var(--border); border-radius:12px; }
+  .field:focus-within { border-color:var(--brand); }
+  input, .layer { position:absolute; inset:0; width:100%; height:100%; padding:0 52px 0 14px; font:18px/54px Consolas,ui-monospace,monospace; letter-spacing:2px; white-space:pre; overflow:hidden; }
+  input { border:0; outline:0; background:none; color:transparent; caret-color:var(--brand); }
+  input::selection { background:transparent; }
+  .layer { pointer-events:none; }
+  .plain { visibility:hidden; }
+  body.on .plain { visibility:visible; }
+
+  /* Chùm sáng hình nón, gốc nằm ngay đầu đèn */
+  .beam { position:absolute; left:calc(100% - 28px); top:50%; translate:0 -50%; transform-origin:0 50%; pointer-events:none; clip-path:polygon(0 50%, 100% 0, 100% 100%); background:linear-gradient(to right, #ffd21ecc, #ffe05a66 75%, #ffe05a00); opacity:0; transition:opacity .2s ease-out; }
+  body.on .beam { opacity:1; }
+
+  #torch { position:absolute; right:7px; top:7px; width:40px; height:40px; display:grid; place-items:center; border:0; border-radius:9px; background:none; color:var(--muted); cursor:pointer; touch-action:none; }
+  #torch:focus-visible { outline:2px solid var(--brand); }
+  #torch[aria-pressed=true] { color:var(--brand); }
+  #torch svg { width:22px; height:22px; transition:scale .12s ease-out; }
+  #torch:active svg { scale:.9; }
+  .note { color:var(--muted); font-size:13px; margin-top:12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Đăng nhập</h1>
+  <div class="field" id="field">
+    <div class="beam" id="beam"></div>
+    <input id="pw" type="text" value="Meo@Beo2026!" maxlength="18" aria-label="Mật khẩu" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="layer" id="dots" aria-hidden="true"></div>
+    <div class="layer plain" id="plain" aria-hidden="true"></div>
+    <button id="torch" type="button" aria-pressed="false" aria-label="Bật đèn pin soi mật khẩu">
+      <!-- icon flashlight của lucide, đầu đèn mặc định hướng lên -->
+      <svg id="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" x2="18" y1="6" y2="6"/><line x1="12" x2="12" y1="12" y2="12"/></svg>
+    </button>
+  </div>
+  <p class="note">Bấm đèn pin để bật, rồi rê chuột hoặc kéo ngón tay quanh đèn để xoay, ra xa hay lại gần để chùm sáng dài ngắn. Bàn phím: chọn nút đèn rồi bấm mũi tên.</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const pw = $("pw"), field = $("field"), torch = $("torch"), dots = $("dots"), plain = $("plain");
+const HALF_SPREAD = 10; // nửa góc mở của chùm sáng, đơn vị độ
+const REACH = 1.15; // chùm sáng dài hơn ô mật khẩu một chút
+const KEY_STEP = 5;
+let angle = 180; // 0 là sang phải, tăng theo chiều kim đồng hồ; 180 là chiếu vào mật khẩu
+let distance = Infinity; // khoảng cách từ con trỏ đến đầu đèn, vô cực là sáng dài tối đa
+
+const isOn = () => document.body.classList.contains("on");
+
+function renderText() {
+  plain.textContent = pw.value;
+  dots.textContent = "•".repeat(pw.value.length);
+  plain.scrollLeft = dots.scrollLeft = pw.scrollLeft;
+}
+
+function renderBeam() {
+  const length = Math.min(distance, field.offsetWidth * REACH);
+  const beam = $("beam");
+  beam.style.width = `${length}px`;
+  beam.style.height = `${2 * length * Math.tan((HALF_SPREAD * Math.PI) / 180)}px`;
+  beam.style.rotate = `${angle}deg`;
+  $("icon").style.rotate = `${angle + 90}deg`;
+
+  // conic-gradient lấy 0 độ ở hướng lên nên phải cộng 90
+  const pivot = `${field.clientWidth - 28}px 50%`;
+  const cone = (inside, outside) =>
+    `conic-gradient(from ${angle + 90 - HALF_SPREAD}deg at ${pivot}, ${inside} ${2 * HALF_SPREAD}deg, ${outside} 0)`;
+  const reach = (inside, outside) => `radial-gradient(circle at ${pivot}, ${inside} ${length}px, ${outside} 0)`;
+  // Chữ thật: nằm trong góc nón VÀ trong tầm sáng. Dấu chấm: ngoài góc HOẶC ngoài tầm.
+  plain.style.maskImage = `${cone("#000", "transparent")}, ${reach("#000", "transparent")}`;
+  plain.style.maskComposite = "intersect";
+  dots.style.maskImage = isOn() ? `${cone("transparent", "#000")}, ${reach("transparent", "#000")}` : "none";
+}
+
+function aimAt(event) {
+  if (!isOn()) return;
+  const box = torch.getBoundingClientRect();
+  const dx = event.clientX - (box.left + box.width / 2);
+  const dy = event.clientY - (box.top + box.height / 2);
+  // Con trỏ đè lên đèn thì hướng không xác định, giữ nguyên góc cũ
+  if (Math.hypot(dx, dy) < box.width / 2) return;
+  distance = Math.hypot(dx, dy);
+  angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  renderBeam();
+}
+
+torch.addEventListener("click", () => {
+  const on = document.body.classList.toggle("on");
+  torch.setAttribute("aria-pressed", on);
+  torch.setAttribute("aria-label", on ? "Tắt đèn pin" : "Bật đèn pin soi mật khẩu");
+  angle = 180;
+  distance = Infinity;
+  renderBeam();
+});
+
+torch.addEventListener("keydown", (event) => {
+  const direction = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
+  if (!direction || !isOn()) return;
+  event.preventDefault();
+  angle += direction * KEY_STEP;
+  renderBeam();
+});
+
+document.addEventListener("pointermove", aimAt);
+document.addEventListener("pointerdown", (event) => { if (!torch.contains(event.target)) aimAt(event); });
+["input", "keyup", "scroll"].forEach((type) => pw.addEventListener(type, renderText));
+addEventListener("resize", renderBeam);
+
+renderText();
+renderBeam();
+</script>
+</body>
+</html>
