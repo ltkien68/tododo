@@ -39,6 +39,9 @@ export type Saving = { id: string; name: string; target: number | null };
 export type Entry = { id: string; savingId: string; amount: number; date: string; note: string };
 export type Money = { txns: Txn[]; limit: number | null; need: number | null; debts: Debt[]; payments: Payment[]; savings: Saving[]; entries: Entry[] };
 
+/** Tiền tiêu thật: gửi tiết kiệm chỉ là chuyển tiền sang chỗ khác nên không tính vào hạn mức. */
+export const isSpending = (t: Txn) => t.kind === "expense" && t.category !== "saving";
+
 /** Tổng thu, chi cộng dồn từ trước đến hết tháng `month` (YYYY-MM-DD). */
 export function totalsUpTo(txns: Txn[], month: string) {
   const totals = { expense: 0, income: 0 };

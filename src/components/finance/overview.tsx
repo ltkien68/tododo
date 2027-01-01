@@ -6,7 +6,7 @@ import { Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LimitDialog, MonthBar, TxnDialog, TxnRow, useMonth, type TxnState } from "@/components/finance/shared";
 import { daysInMonth, dayOf, todayISO } from "@/lib/date";
-import { short, totalsUpTo, vnd } from "@/lib/finance";
+import { isSpending, short, totalsUpTo, vnd } from "@/lib/finance";
 import { useFinance } from "@/lib/finance-store";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +18,7 @@ export function SummaryCard() {
   const current = today.startsWith(month.slice(0, 7));
   const days = daysInMonth(month);
   const left = days - dayOf(today) + 1;
-  const todaySpent = list.filter((t) => t.kind === "expense" && t.date === today).reduce((s, t) => s + t.amount, 0);
+  const todaySpent = list.filter((t) => isSpending(t) && t.date === today).reduce((s, t) => s + t.amount, 0);
   const base = limit ?? (income || spent || 1);
   const over = spent > base;
   const remain = limit === null ? null : limit - spent;

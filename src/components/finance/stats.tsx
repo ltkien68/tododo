@@ -9,7 +9,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { SummaryCard } from "@/components/finance/overview";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { addDays, addMonths, dayOf, daysInMonth, dow, longDay, monthOf, todayISO, weekStart, WEEKDAYS, yearOf } from "@/lib/date";
-import { CATS, short, vnd, type Kind, type Txn } from "@/lib/finance";
+import { CATS, isSpending, short, vnd, type Kind, type Txn } from "@/lib/finance";
 import { useFinance } from "@/lib/finance-store";
 import { cn } from "@/lib/utils";
 
@@ -178,7 +178,7 @@ function ByCalendar() {
   const ym = month.slice(0, 7);
   const start = addDays(month, -dow(month));
   const cells = Array.from({ length: Math.ceil((dow(month) + daysInMonth(month)) / 7) * 7 }, (_, i) => addDays(start, i));
-  const sumOn = (d: string, kind: Kind) => list.filter((t) => t.date === d && t.kind === kind).reduce((s, t) => s + t.amount, 0);
+  const sumOn = (d: string, kind: Kind) => list.filter((t) => t.date === d && (kind === "expense" ? isSpending(t) : t.kind === kind)).reduce((s, t) => s + t.amount, 0);
   const dayList = pick ? list.filter((t) => t.date === pick) : [];
   return (
     <>

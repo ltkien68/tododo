@@ -6,14 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { addMonths, monthOf, nowMinutes, todayISO, yearOf } from "@/lib/date";
-import { CATS, MAX_AMOUNT, catsOf, vnd, type Kind, type Txn } from "@/lib/finance";
+import { CATS, MAX_AMOUNT, catsOf, isSpending, vnd, type Kind, type Txn } from "@/lib/finance";
 import { useFinance } from "@/lib/finance-store";
 import { cn } from "@/lib/utils";
 
 export function useMonth() {
   const { txns, month } = useFinance();
   const list = txns.filter((t) => t.date.startsWith(month.slice(0, 7)));
-  const spent = list.filter((t) => t.kind === "expense").reduce((s, t) => s + t.amount, 0);
+  const spent = list.filter(isSpending).reduce((s, t) => s + t.amount, 0);
   const income = list.filter((t) => t.kind === "income").reduce((s, t) => s + t.amount, 0);
   return { list, spent, income };
 }
