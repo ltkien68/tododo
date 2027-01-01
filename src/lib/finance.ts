@@ -39,6 +39,13 @@ export type Saving = { id: string; name: string; target: number | null };
 export type Entry = { id: string; savingId: string; amount: number; date: string; note: string };
 export type Money = { txns: Txn[]; limit: number | null; need: number | null; debts: Debt[]; payments: Payment[]; savings: Saving[]; entries: Entry[] };
 
+/** Tổng thu, chi cộng dồn từ trước đến hết tháng `month` (YYYY-MM-DD). */
+export function totalsUpTo(txns: Txn[], month: string) {
+  const totals = { expense: 0, income: 0 };
+  for (const t of txns) if (t.date.slice(0, 7) <= month.slice(0, 7)) totals[t.kind] += t.amount;
+  return totals;
+}
+
 /** Simple interest (not compounded) on the original amount, per year. */
 export function debtOwed(d: Debt, payments: Payment[], today: string) {
   const days = Math.max(0, Math.round((Date.parse(today) - Date.parse(d.start)) / 864e5));
