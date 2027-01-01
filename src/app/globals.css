@@ -67,6 +67,7 @@
   --border: #dbe5de;
   --input: #cbd8cf;
   --ring: #15733a;
+  --scrollbar: var(--primary);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -102,6 +103,8 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+  /* nền tối có --primary màu trắng nên lấy xanh của các thanh chuyển đổi */
+  --scrollbar: #34c759;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -120,9 +123,9 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    /* one thin grey scrollbar everywhere, following the text colour of the theme */
+    /* một kiểu thanh cuộn mảnh màu xanh cho toàn web */
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--foreground) 25%, transparent) transparent;
+    scrollbar-color: var(--scrollbar) transparent;
   }
   body {
     @apply bg-background text-foreground;
