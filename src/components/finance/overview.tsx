@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LimitDialog, MonthBar, TxnDialog, TxnRow, useMonth, type TxnState } from "@/components/finance/shared";
-import { daysInMonth, dayOf, monthOf, todayISO, yearOf } from "@/lib/date";
+import { daysInMonth, dayOf, todayISO } from "@/lib/date";
 import { short, totalsUpTo, vnd } from "@/lib/finance";
 import { useFinance } from "@/lib/finance-store";
 import { cn } from "@/lib/utils";
@@ -27,8 +27,8 @@ export function SummaryCard() {
   const balance = total.income - total.expense;
   return (
     <div className="rounded-3xl bg-slate-900 p-5 text-white shadow-sm md:p-6">
-      <p className="text-sm text-white/60">Tổng chi đến tháng {monthOf(month)}/{yearOf(month)}</p>
-      <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums">{vnd(total.expense)}</p>
+      <p className="text-sm text-white/60">Tổng chi tháng này</p>
+      <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums">{vnd(spent)}</p>
       <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuenow={Math.min(100, Math.round((spent / base) * 100))} aria-valuemin={0} aria-valuemax={100} aria-label="Đã chi so với hạn mức">
         <div className={cn("h-full rounded-full transition-[width] duration-300", over ? "bg-red-400" : "bg-emerald-300")} style={{ width: `${Math.min(100, (spent / base) * 100)}%` }} />
       </div>
@@ -36,13 +36,11 @@ export function SummaryCard() {
         <button onClick={() => setEditLimit(true)} className="inline-flex items-center gap-1 rounded hover:text-white">
           {limit === null ? "Đặt hạn mức chi" : `Hạn mức ${short(limit)}`} <Pencil className="size-3" />
         </button>
-        <span>
-          Tháng này chi {short(spent)} · thu {short(income)}
-        </span>
+        <span>{income ? `Thu ${short(income)}` : "Chưa có khoản thu"}</span>
       </div>
       <div className="mt-5 grid grid-cols-2 gap-4 border-t border-white/10 pt-4">
         <div>
-          <p className="text-xs text-white/60">Còn lại (cộng dồn)</p>
+          <p className="text-xs text-white/60">Số dư còn lại</p>
           <p className={cn("text-xl font-semibold tabular-nums", balance < 0 ? "text-red-300" : "text-emerald-300")}>{vnd(balance)}</p>
         </div>
         <div>
