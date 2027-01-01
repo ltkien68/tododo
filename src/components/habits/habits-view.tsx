@@ -8,13 +8,11 @@ import { beginDrag } from "@/lib/drag";
 import { addDays, addMonths, dayOf, daysInMonth, dow, monthOf, todayISO, weekStart, WEEKDAYS, yearOf } from "@/lib/date";
 import { colorOf, HABIT_ICONS, scheduled, streak, type Habit } from "@/lib/habits";
 import { useHabits } from "@/lib/habits-store";
-import { BOUNCY_SPRING } from "@/lib/spring";
 import { cn } from "@/lib/utils";
 
 type Mode = "tuan" | "lich" | "nam";
 const MODES: [Mode, string][] = [["tuan", "Tuần"], ["lich", "Lịch"], ["nam", "Năm"]];
 
-const SETTLE_MS = 420;
 const tint = (h: Habit, a = "26") => `${colorOf(h)}${a}`;
 
 function Tile({ h }: { h: Habit }) {
@@ -84,7 +82,7 @@ export function HabitsView() {
           put(null);
           setSettling(false);
           if (d.to !== d.from) reorder(ids);
-        }, SETTLE_MS);
+        }, 220);
       },
       onCancel: () => put(null),
     });
@@ -221,7 +219,7 @@ export function HabitsView() {
             const set = done.get(h.id) ?? new Set<string>();
             const can = sel === today && scheduled(h, sel); // only today can be ticked
             return (
-              <section key={h.id} data-habit={h.id} className={cn("rounded-2xl border p-3.5", drag && drag.id !== h.id && "transition-transform", drag?.id === h.id && "relative z-20 shadow-xl ring-2 ring-foreground/25", drag?.id === h.id && settling && "transition-transform")} style={{ transitionDuration: `${SETTLE_MS}ms`, transitionTimingFunction: BOUNCY_SPRING, background: tint(h, "14"), borderColor: tint(h, "40"), transform: drag ? (drag.id === h.id ? `translateY(${drag.dy}px) scale(${settling ? 1 : 1.02})` : `translateY(${shift(j)}px)`) : undefined }}>
+              <section key={h.id} data-habit={h.id} className={cn("rounded-2xl border p-3.5", drag && drag.id !== h.id && "transition-transform duration-200 ease-[cubic-bezier(.2,.8,.2,1)]", drag?.id === h.id && "relative z-20 shadow-xl ring-2 ring-foreground/25", drag?.id === h.id && settling && "transition-transform duration-200 ease-out")} style={{ background: tint(h, "14"), borderColor: tint(h, "40"), transform: drag ? (drag.id === h.id ? `translateY(${drag.dy}px) scale(${settling ? 1 : 1.02})` : `translateY(${shift(j)}px)`) : undefined }}>
                 <div className="flex items-center gap-3">
                   {habits.length > 1 && (
                     <button onPointerDown={(e) => startDrag(e, h.id)} aria-label={`Kéo để đổi vị trí ${h.name}`} className="-ml-1.5 grid h-10 w-6 shrink-0 cursor-grab touch-none place-items-center rounded text-muted-foreground hover:text-foreground active:cursor-grabbing">
