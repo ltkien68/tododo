@@ -13,7 +13,7 @@ import { BOUNCY_SPRING } from "@/lib/spring";
 import { cn } from "@/lib/utils";
 
 export const ALL = "Tất cả";
-export const DRAWER_TRANSITION = { transitionDuration: "550ms", transitionTimingFunction: BOUNCY_SPRING };
+const DRAWER_TRANSITION = { transitionDuration: "550ms", transitionTimingFunction: BOUNCY_SPRING };
 
 export function useMuscleFilter() {
   const [muscle, setMuscle] = useState(ALL);

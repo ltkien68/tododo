@@ -1,10 +1,8 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, PanelRight } from "lucide-react";
-import { DRAWER_TRANSITION } from "@/components/gym/library";
 import { Button } from "@/components/ui/button";
 import { useGym } from "@/lib/gym-store";
-import { cn } from "@/lib/utils";
 
 type Props = { title: string; onPrevious: () => void; onNext: () => void; onToday: () => void; children?: React.ReactNode };
 
@@ -22,20 +20,12 @@ export function Toolbar({ title, onPrevious, onNext, onToday, children }: Props)
       <Button variant="outline" onClick={onToday}>
         Hôm nay
       </Button>
-      <div className="ml-auto flex flex-wrap gap-2">
-        {children}
-        {/* Lề phải bằng đúng phần ngăn kéo đè lên cột lịch, để nút trượt ra khỏi chỗ bị che */}
-        <Button
-          variant="outline"
-          aria-pressed={libraryOpen}
-          onClick={() => setLibraryOpen(!libraryOpen)}
-          className={cn("transition-[margin,scale,background-color] motion-reduce:transition-none", libraryOpen && "lg:mr-[max(0px,calc(340px-max(0px,(100cqw-72rem)/2)))]")}
-          style={DRAWER_TRANSITION}
-        >
-          <PanelRight />
-          Thư viện bài tập
-        </Button>
-      </div>
+      {/* Nút nằm bên trái để ngăn kéo bên phải không che */}
+      <Button variant="outline" aria-pressed={libraryOpen} onClick={() => setLibraryOpen(!libraryOpen)}>
+        <PanelRight />
+        Thư viện bài tập
+      </Button>
+      {children}
     </div>
   );
 }

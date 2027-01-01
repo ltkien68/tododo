@@ -21,14 +21,12 @@ export function GymFrame({ children }: { children: React.ReactNode }) {
     <LoadingGate ready={ready}>
       <EditorContext.Provider value={setEditing}>
         <LibraryPanel open={showLibrary} />
-        <div className="@container">
-          <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="font-(family-name:--font-gym) text-4xl font-bold">Tập gym</h1>
-              <ViewTabs today={todayISO()} />
-            </div>
-            <section className="mt-6">{children}</section>
+        <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="font-(family-name:--font-gym) text-4xl font-bold">Tập gym</h1>
+            <ViewTabs today={todayISO()} />
           </div>
+          <section className="mt-6">{children}</section>
         </div>
         <SetDialog editing={editing} onClose={() => setEditing(null)} />
       </EditorContext.Provider>
