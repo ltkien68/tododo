@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { MonthBar, TxnDialog, TxnRow, sumBy, useMonth, type TxnState } from "@/components/finance/shared";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
+import { SegmentedToggle } from "@/components/segmented-toggle";
 import { SummaryCard } from "@/components/finance/overview";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { addDays, addMonths, dayOf, daysInMonth, dow, longDay, monthOf, todayISO, weekStart, WEEKDAYS, yearOf } from "@/lib/date";
@@ -20,12 +21,8 @@ export function StatsView() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 duration-200 animate-in fade-in md:px-8 md:py-10">
       <MonthBar title="Thống kê" />
-      <div className="mt-5 mb-5 inline-flex rounded-lg bg-muted p-0.5">
-        {TABS.map(([k, label]) => (
-          <button key={k} onClick={() => setTab(k)} className={cn("rounded-md px-5 py-1.5 text-sm text-muted-foreground transition-colors", tab === k && "bg-background font-medium text-foreground shadow-sm")}>
-            {label}
-          </button>
-        ))}
+      <div className="mt-5 mb-5">
+        <SegmentedToggle options={TABS} value={tab} onChange={setTab} label="Kiểu thống kê" cellClassName="h-8 px-5!" />
       </div>
       {tab === "cat" ? <ByCategory /> : <ByCalendar />}
     </div>
@@ -101,13 +98,7 @@ function Charts() {
   return (
     <div className="mt-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex rounded-lg bg-muted p-0.5" role="group" aria-label="Khoảng thời gian">
-          {RANGES.map(([k, l]) => (
-            <button key={k} aria-pressed={range === k} onClick={() => setRange(k)} className={cn("rounded-md px-3.5 py-1 text-sm text-muted-foreground transition-colors", range === k && "bg-background font-medium text-foreground shadow-sm")}>
-              {l}
-            </button>
-          ))}
-        </div>
+        <SegmentedToggle options={RANGES} value={range} onChange={setRange} label="Khoảng thời gian" cellClassName="h-7 px-3.5!" />
         <div className="flex items-center gap-1">
           <Button variant="outline" size="icon" className="size-8" aria-label="Trước" onClick={() => step(-1)}>
             <ChevronLeft />

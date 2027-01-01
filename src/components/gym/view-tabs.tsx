@@ -53,7 +53,7 @@ export function ViewTabs({ today }: { today: string }) {
           </Link>
         ))}
       </div>
-      <div ref={thumb} aria-hidden className="pointer-events-none absolute -inset-x-4 inset-y-1 grid grid-cols-4 bg-primary px-5 text-primary-foreground" style={{ clipPath: "inset(0 100% 0 0)" }}>
+      <div ref={thumb} aria-hidden className="pointer-events-none absolute -inset-x-4 inset-y-1 grid grid-cols-4 bg-[#34c759] px-5 text-black" style={{ clipPath: "inset(0 100% 0 0)" }}>
         {tabs.map((tab) => (
           <span key={tab.label} className={cell}>
             <tab.icon className="size-4 max-sm:hidden" />

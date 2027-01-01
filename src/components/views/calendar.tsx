@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, ZoomIn, ZoomOut } from "lucide-react";
+import { SegmentedToggle } from "@/components/segmented-toggle";
 import { Button } from "@/components/ui/button";
 import { MonthGrid, ZOOM_MAX, ZOOM_MIN } from "@/components/views/month-grid";
 import { TimeGrid } from "@/components/views/time-grid";
 import { addDays, addMonths, dayOf, longDay, monthOf, todayISO, weekStart, yearOf } from "@/lib/date";
 import { clamp } from "@/lib/drag";
 import { useStore, type CalView } from "@/lib/store";
-import { cn } from "@/lib/utils";
+
+const VIEWS = [["ngay", "Ngày"], ["tuan", "Tuần"], ["thang", "Tháng"]] as const;
 
 const heading = (view: CalView, cur: string) => {
   if (view === "ngay") return longDay(cur);
@@ -37,13 +39,7 @@ export function CalendarView() {
       </div>
 
       <div className="mt-5 mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg bg-muted p-0.5">
-          {([["ngay", "Ngày"], ["tuan", "Tuần"], ["thang", "Tháng"]] as const).map(([v, label]) => (
-            <button key={v} onClick={() => setView(v)} className={cn("rounded-md px-4 py-1.5 text-sm text-muted-foreground transition-colors", view === v && "bg-background font-medium text-foreground shadow-sm")}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedToggle options={VIEWS} value={view} onChange={setView} label="Chế độ xem" />
         <div className="flex items-center gap-1.5">
           {view === "thang" && (
             <div className="mr-1 flex items-center gap-1">

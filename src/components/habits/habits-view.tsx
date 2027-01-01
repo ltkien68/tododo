@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, GripVertical, History, Pencil, Plus } from "lucide-react";
 import { HabitDialog, HistoryDialog } from "@/components/habits/dialogs";
+import { SegmentedToggle } from "@/components/segmented-toggle";
 import { Button } from "@/components/ui/button";
 import { beginDrag } from "@/lib/drag";
 import { addDays, addMonths, dayOf, daysInMonth, dow, monthOf, todayISO, weekStart, WEEKDAYS, yearOf } from "@/lib/date";
@@ -160,13 +161,7 @@ export function HabitsView() {
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg bg-muted p-0.5">
-          {MODES.map(([k, label]) => (
-            <button key={k} onClick={() => setMode(k)} className={cn("rounded-md px-4 py-1.5 text-sm text-muted-foreground transition-colors", mode === k && "bg-background font-medium text-foreground shadow-sm")}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedToggle options={MODES} value={mode} onChange={setMode} label="Chế độ xem" />
         <div className="flex items-center gap-1.5">
           <Button variant="outline" className="h-9 px-3" onClick={() => setSel(today)}>
             Hôm nay
