@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { quadTone } from "@/components/task-row";
 import { DragGhost } from "@/components/views/chip";
 import { beginDrag } from "@/lib/drag";
+import { useFlip } from "@/lib/flip";
 import { APPLE_SPRING } from "@/lib/spring";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ export function MatrixView() {
   const [ghost, setGhost] = useState<{ x: number; y: number; title: string } | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
 
+  const board = useFlip<HTMLDivElement>();
   const open = tasks.filter((t) => !t.done);
   const loose = open.filter((t) => !t.quad);
   const quadAt = (x: number, y: number) => {
@@ -59,6 +61,7 @@ export function MatrixView() {
   const item = (t: Task) => (
     <div
       key={t.id}
+      data-flip={t.id}
       onPointerDown={(e) => !(e.target as HTMLElement).closest("[data-slot=checkbox]") && down(e, t)}
       className={cn("flex cursor-grab touch-pan-y items-center gap-2 rounded-lg bg-background/70 px-2.5 py-2 text-sm text-foreground select-none", moving === t.id && "opacity-40")}
     >
@@ -69,7 +72,7 @@ export function MatrixView() {
   const add = (quad: Quad) => setOpenId(create({ title: "Task mới", quad }).id);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 duration-200 animate-in fade-in md:px-8 md:py-10">
+    <div ref={board} className="mx-auto max-w-5xl px-4 py-6 duration-200 animate-in fade-in md:px-8 md:py-10">
       <h1 className="text-3xl font-semibold tracking-tight">Ma trận</h1>
       <p className="mt-1 text-sm text-muted-foreground">Kéo task giữa các ô để phân loại theo mức quan trọng và khẩn cấp.</p>
 
@@ -77,7 +80,7 @@ export function MatrixView() {
         {(Object.keys(QUADS) as Quad[]).map((q) => {
           const ts = open.filter((t) => t.quad === q);
           return (
-            <section key={q} data-quad={q} style={dropSpring} className={cn("flex min-h-52 flex-col gap-2 rounded-2xl border p-4", dropZone, quadTone[q], over === q && [dropActive, "scale-[1.04]"])}>
+            <section key={q} data-quad={q} data-flip-zone={q} style={dropSpring} className={cn("flex min-h-52 flex-col gap-2 rounded-2xl border p-4", dropZone, quadTone[q], over === q && [dropActive, "scale-[1.04]"])}>
               <header className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-lg font-semibold">{QUADS[q].label}</h2>
@@ -94,7 +97,7 @@ export function MatrixView() {
         })}
       </div>
 
-      <section data-quad="none" style={dropSpring} className={cn("mt-3 rounded-2xl border border-dashed bg-background p-4", dropZone, over === "none" && [dropActive, "scale-[1.02]"])}>
+      <section data-quad="none" data-flip-zone="none" style={dropSpring} className={cn("mt-3 rounded-2xl border border-dashed bg-background p-4", dropZone, over === "none" && [dropActive, "scale-[1.02]"])}>
         <h2 className="text-sm font-medium text-muted-foreground">Chưa phân loại ({loose.length})</h2>
         <div className="mt-2 grid gap-1.5 sm:grid-cols-2">{loose.map(item)}</div>
       </section>

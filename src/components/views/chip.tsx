@@ -80,10 +80,13 @@ export function Chip({ t, dnd, className }: { t: Task; dnd: ChipDnd; className?:
   );
 }
 
+// Bóng kéo đuổi theo con trỏ trễ một nhịp nên có quán tính
+export const GHOST_MOTION = "pointer-events-none fixed top-0 left-0 z-50 transition-[translate,scale,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] starting:scale-95 starting:opacity-0";
+
 export function DragGhost({ dnd }: { dnd: Pick<ChipDnd, "ghost"> }) {
   if (!dnd.ghost) return null;
   return (
-    <div className="pointer-events-none fixed z-50 max-w-48 truncate rounded-md bg-popover px-2.5 py-1 text-xs font-medium shadow-lg ring-1 ring-foreground/15" style={{ left: dnd.ghost.x + 10, top: dnd.ghost.y + 10 }}>
+    <div className={cn(GHOST_MOTION, "max-w-48 truncate rounded-md bg-popover px-2.5 py-1 text-xs font-medium shadow-lg ring-1 ring-foreground/15")} style={{ translate: `${dnd.ghost.x + 10}px ${dnd.ghost.y + 10}px` }}>
       {dnd.ghost.title}
     </div>
   );

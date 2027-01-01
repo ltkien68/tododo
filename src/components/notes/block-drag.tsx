@@ -54,7 +54,7 @@ export function useBlockDrag(blocks: Block[], onMove: (next: Block[], movedId: s
 export function MovableBlock({ id, drag, children }: { id: string; drag: BlockDrag; children: React.ReactNode }) {
   const drop = drag.drop?.id === id && drag.draggedId !== id ? drag.drop : null;
   return (
-    <div data-block={id} className={cn("relative [&:hover:not(:has([data-block]:hover))>[data-handle]]:opacity-100", drag.draggedId === id && "opacity-40")}>
+    <div data-block={id} data-flip={id} className={cn("relative [&:hover:not(:has([data-block]:hover))>[data-handle]]:opacity-100", drag.draggedId === id && "opacity-40")}>
       <Button
         data-handle
         variant="ghost"

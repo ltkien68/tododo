@@ -176,7 +176,7 @@ export function TimeGrid({ week }: { week: boolean }) {
                           t.group ? `g-${t.group}` : "g-blue",
                           "absolute cursor-grab touch-pan-y overflow-hidden rounded-lg bg-(--c) px-2 py-1 text-left text-xs font-medium text-(--t) outline-none select-none focus-visible:ring-2 focus-visible:ring-ring",
                           !dragging && "transition-[filter] duration-150 hover:brightness-95",
-                          dragging && "z-20 cursor-grabbing shadow-lg ring-2 ring-ring",
+                          dragging && "z-20 transition-[top,height] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-grabbing shadow-lg ring-2 ring-ring",
                           t.done && "line-through opacity-50",
                         )}
                         style={{

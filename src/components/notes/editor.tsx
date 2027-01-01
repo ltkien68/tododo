@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { edit, flatten, hasText, isListType, listNumbers, MAX_INDENT, newBlock, nudgeBlock, type Block, type BlockType, type Page } from "@/lib/blocks";
 import { bugLog, isTagBlock } from "@/lib/bug-log";
 import { TagPicker } from "@/components/notes/tag-picker";
+import { useFlip } from "@/lib/flip";
 import { usePages } from "@/lib/pages-store";
 import { pasteBlocks } from "@/lib/paste";
 import { PageIcon } from "@/components/notes/page-icon";
@@ -104,6 +105,7 @@ export function BlockEditor({ pageId, blocks, onChange }: { pageId: string; bloc
     onChange(next);
   };
   const drag = useBlockDrag(blocks, move);
+  const list = useFlip<HTMLDivElement>();
 
   // Bắt ở pha capture để chạy trước phím tắt của TipTap.
   const onShortcut = (e: React.KeyboardEvent) => {
@@ -133,7 +135,7 @@ export function BlockEditor({ pageId, blocks, onChange }: { pageId: string; bloc
 
   return (
     <E.Provider value={{ root: blocks, set: onChange, pageId, history, drag }}>
-      <div onKeyDownCapture={onShortcut}>
+      <div ref={list} onKeyDownCapture={onShortcut}>
         <List_ blocks={blocks} />
       </div>
       <button

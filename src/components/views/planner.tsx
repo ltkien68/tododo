@@ -3,11 +3,13 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { GroupDot, QuadBadge } from "@/components/task-row";
+import { GHOST_MOTION } from "@/components/views/chip";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { addDays, dayOf, daysBetween, daysInMonth, monthOf, todayISO, weekStart, WEEKDAYS } from "@/lib/date";
 import { beginDrag } from "@/lib/drag";
+import { useFlip } from "@/lib/flip";
 import { useStore } from "@/lib/store";
 import { onDay, tickedOn, type Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -21,6 +23,7 @@ export function PlannerView() {
   const [ghost, setGhost] = useState<Ghost | null>(null);
   const [over, setOver] = useState<string | null>(null); // date being hovered, or "none" for the unplanned list
   const today = todayISO();
+  const board = useFlip<HTMLDivElement>();
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
   const unplanned = tasks.filter((t) => !t.date && !t.done);
   // a week/month task is a multi-day task covering the whole visible week/month; it lives in its own zone instead of every day
@@ -54,7 +57,7 @@ export function PlannerView() {
     });
 
   const chip = (t: Task, d?: string) => (
-    <div key={t.id} onPointerDown={(e) => drag(e, t)} className={cn("flex cursor-grab touch-pan-y items-center gap-2 rounded-lg border bg-card px-2.5 py-2 text-sm select-none active:cursor-grabbing", ghost?.t.id === t.id && "opacity-40")}>
+    <div key={t.id} data-flip={t.id} onPointerDown={(e) => drag(e, t)} className={cn("flex cursor-grab touch-pan-y items-center gap-2 rounded-lg border bg-card px-2.5 py-2 text-sm select-none active:cursor-grabbing", ghost?.t.id === t.id && "opacity-40")}>
       {d === today ? (
         <span onPointerDown={(e) => e.stopPropagation()}>
           <Checkbox checked={tickedOn(t, d)} onCheckedChange={() => toggle(t.id)} aria-label="Đánh dấu xong" className="tick size-4 rounded" />
@@ -83,7 +86,7 @@ export function PlannerView() {
       <h1 className="text-3xl font-semibold tracking-tight">Lên lịch</h1>
       <p className="mt-1 text-muted-foreground">Kéo task chưa có ngày vào ngày muốn làm.</p>
 
-      <div className="mt-6 grid gap-6 md:grid-cols-[18rem_1fr]">
+      <div ref={board} className="mt-6 grid gap-6 md:grid-cols-[18rem_1fr]">
         <section>
           <form
             className="relative"
@@ -98,7 +101,7 @@ export function PlannerView() {
             <Plus className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Thêm task mới" enterKeyHint="done" autoComplete="off" className="h-11 rounded-xl pl-9" />
           </form>
-          <div data-drop="none" className={cn("mt-3 flex min-h-32 flex-col gap-1.5 rounded-xl border border-dashed p-2 transition-colors", over === "none" && "border-foreground/50 bg-muted/60")}>
+          <div data-drop="none" data-flip-zone="none" className={cn("mt-3 flex min-h-32 flex-col gap-1.5 rounded-xl border border-dashed p-2 transition-colors", over === "none" && "border-foreground/50 bg-muted/60")}>
             {unplanned.map((t) => chip(t))}
             {unplanned.length === 0 && <p className="px-1 py-6 text-center text-sm text-muted-foreground">Không có task nào chưa lên lịch.</p>}
           </div>
@@ -126,7 +129,7 @@ export function PlannerView() {
                 ["month", `Cả tháng ${monthOf(monthFirst)}`, monthTasks],
               ] as const
             ).map(([key, label, list]) => (
-              <div key={key} data-drop={key} className={cn("flex min-h-16 flex-col gap-1.5 rounded-xl border border-dashed p-2 transition-colors", over === key && "border-foreground/50 bg-muted/60")}>
+              <div key={key} data-drop={key} data-flip-zone={key} className={cn("flex min-h-16 flex-col gap-1.5 rounded-xl border border-dashed p-2 transition-colors", over === key && "border-foreground/50 bg-muted/60")}>
                 <div className="px-1 text-sm font-medium">{label}</div>
                 {list.map((t) => chip(t))}
               </div>
@@ -134,7 +137,7 @@ export function PlannerView() {
           </div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
             {days.map((d, i) => (
-              <div key={d} data-drop={d} className={cn("flex min-h-24 flex-col gap-1.5 rounded-xl border p-2 transition-colors", d === today && "border-primary/50", over === d && "border-foreground/50 bg-muted/60")}>
+              <div key={d} data-drop={d} data-flip-zone={d} className={cn("flex min-h-24 flex-col gap-1.5 rounded-xl border p-2 transition-colors", d === today && "border-primary/50", over === d && "border-foreground/50 bg-muted/60")}>
                 <div className="flex items-center gap-2 px-1 text-sm">
                   <span className={cn("font-medium", d === today && "text-primary")}>{WEEKDAYS[i]}</span>
                   <span className="text-muted-foreground">{dayOf(d)}/{monthOf(d)}</span>
@@ -147,7 +150,7 @@ export function PlannerView() {
       </div>
 
       {ghost && (
-        <div className="pointer-events-none fixed z-50 max-w-60 -translate-x-1/2 -translate-y-1/2 truncate rounded-lg border bg-card px-3 py-2 text-sm shadow-xl" style={{ left: ghost.x, top: ghost.y }}>
+        <div className={cn(GHOST_MOTION, "max-w-60 truncate rounded-lg border bg-card px-3 py-2 text-sm shadow-xl")} style={{ translate: `calc(${ghost.x}px - 50%) calc(${ghost.y}px - 50%)` }}>
           {ghost.t.title}
         </div>
       )}
